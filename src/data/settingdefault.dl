@@ -18,3 +18,5 @@ text_sampler :
 	max_anisotropy : 16
 sprite_sampler :
 	max_anisotropy : 16
+	wrap_u : edge
+	wrap_v : edge

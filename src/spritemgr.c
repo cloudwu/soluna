@@ -45,11 +45,11 @@ lbank_add(lua_State *L) {
 static void
 gen_rect_uv(struct sprite_rect *rect, stbrp_rect *sr) {
 	if (rect->u & SOLID_MASK) {
-		rect->u = (sr->x + 1) << 16 | (rect->u & ~SOLID_MASK);
-		rect->v = (sr->y + 1) << 16 | rect->v;
+		rect->u = (sr->x + 2) << 16 | (rect->u & ~SOLID_MASK);
+		rect->v = (sr->y + 2) << 16 | rect->v;
 	} else {
-		rect->u = sr->x << 16 | rect->u;
-		rect->v = sr->y << 16 | rect->v;
+		rect->u = (sr->x+1) << 16 | rect->u;
+		rect->v = (sr->y+1) << 16 | rect->v;
 	}
 }
 
@@ -57,7 +57,8 @@ static int
 pack_sprite(struct sprite_bank *b, stbrp_context *ctx, stbrp_node *tmp, stbrp_rect *srect, int from, int reserved, int *reserved_n) {
 	int last_texid = b->texture_n;
 	
-	stbrp_init_target(ctx, b->texture_size, b->texture_size, tmp, MAX_NODE);
+	int texture_size = b->texture_size - 1;
+	stbrp_init_target(ctx, texture_size, texture_size, tmp, MAX_NODE);
 	int i;
 	int rect_i = reserved;
 	for (i=from;i<b->n;i++) {
@@ -76,7 +77,7 @@ pack_sprite(struct sprite_bank *b, stbrp_context *ctx, stbrp_node *tmp, stbrp_re
 			// reserve 1 pixel border
 			sr->w = (w + 1) & 0xffff;
 			sr->h = (h + 1) & 0xffff;
-			if (sr->w > b->texture_size || sr->h > b->texture_size) {
+			if (sr->w > texture_size || sr->h > texture_size) {
 				return -1;
 			}
 		}
