@@ -26,6 +26,7 @@ struct inst_object {
 struct material_default {
 	sg_pipeline pip;
 	sg_pipeline premultiplied;
+	sg_pipeline noalpha;
 	sg_buffer inst;
 	int submit_n;
 	struct transient_buffer *tb;
@@ -76,7 +77,7 @@ lmaterial_default_submit(lua_State *L) {
 static inline int
 lmaterial_default_draw_(lua_State *L, int ex) {
 	struct material_default *m = (struct material_default *)luaL_checkudata(L, 1, "SOLUNA_MATERIAL_DEFAULT");
-//	struct draw_primitive *prim = lua_touserdata(L, 2);
+	struct draw_primitive *prim = lua_touserdata(L, 2);
 	int prim_n = luaL_checkinteger(L, 3);
 	struct texture_view *tv = (struct texture_view *)lua_touserdata(L, 4);
 	m->bind->bindings.views[VIEW_tex] = tv->view;
@@ -86,7 +87,14 @@ lmaterial_default_draw_(lua_State *L, int ex) {
 	struct render_target *rt = (struct render_target *)lua_touserdata(L, 5);
 	memcpy(uniform.framesize, rt->framesize, sizeof(uniform.framesize));
 
-	sg_apply_pipeline(tv->premultiplied ? m->premultiplied : m->pip);
+	int sprite_index = prim->sprite - 1;
+	struct sprite_rect *r = &m->bank->rect[sprite_index];
+
+	if (r->flags & SPRITE_FLAG_SOLID) {
+		sg_apply_pipeline(m->noalpha);
+	} else {
+		sg_apply_pipeline(tv->premultiplied ? m->premultiplied : m->pip);
+	}
 	sg_apply_uniforms(UB_vs_params, &(sg_range){ &uniform, sizeof(vs_params_t) });
 	
 	if (ex) {
@@ -127,6 +135,7 @@ init_pipeline(struct material_default *p) {
 	p->pip = util_make_pipeline(&desc, texquad_shader_desc, "default-pipeline", 1);
 	desc.colors[0].blend.src_factor_rgb = SG_BLENDFACTOR_ONE;
 	p->premultiplied = sg_make_pipeline(&desc);
+	p->noalpha = util_make_pipeline(&desc, texquad_shader_desc, "default-pipeline-noalpha", 0);
 }
 
 static int

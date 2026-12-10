@@ -5,6 +5,7 @@
 #include <assert.h>
 
 #define INVALID_TEXTUREID 0xffff
+#define SPRITE_FLAG_SOLID 1
 
 struct sprite_rect {
 	uint32_t off;	// (dx + 0x8000) << (dy + 0x8000)
