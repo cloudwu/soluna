@@ -10,7 +10,7 @@
 #define INVALID_TEXTUREID 0xffff
 
 #define MAX_NODE 8192
-#define SOLID_MASK 0x80000000
+#define SOLID_MASK 1
 
 #define STB_RECT_PACK_IMPLEMENTATION
 #include "stb/stb_rect_pack.h"
@@ -31,9 +31,9 @@ lbank_add(lua_State *L) {
 		return luaL_error(L, "Invalid sprite size (%d * %d)", w, h);
 	if (dx < -0x8000 || dx > 0x7fff || dy < -0x8000 || dy > 0x7ffff)
 		return luaL_error(L, "Invalid sprite offset (%d * %d)", dx, dy);
-	if (solid) {
-		w |= SOLID_MASK;
-	}
+	r->flags = 0;
+	if (solid)
+		r->flags |= SOLID_MASK;
 	r->u = w;
 	r->v = h;
 	r->off = (dx + 0x8000) << 16 | (dy + 0x8000);
@@ -44,12 +44,14 @@ lbank_add(lua_State *L) {
 
 static void
 gen_rect_uv(struct sprite_rect *rect, stbrp_rect *sr) {
-	if (rect->u & SOLID_MASK) {
-		rect->u = (sr->x + 2) << 16 | (rect->u & ~SOLID_MASK);
-		rect->v = (sr->y + 2) << 16 | rect->v;
+	rect->u &= 0xffff;
+	rect->v &= 0xffff;
+	if (rect->flags & SOLID_MASK) {
+		rect->u |= (sr->x + 2) << 16;
+		rect->v |= (sr->y + 2) << 16;
 	} else {
-		rect->u = (sr->x+1) << 16 | rect->u;
-		rect->v = (sr->y+1) << 16 | rect->v;
+		rect->u |= (sr->x+1) << 16;
+		rect->v |= (sr->y+1) << 16;
 	}
 }
 
@@ -67,10 +69,9 @@ pack_sprite(struct sprite_bank *b, stbrp_context *ctx, stbrp_node *tmp, stbrp_re
 			rect->texid = last_texid;
 			stbrp_rect * sr = &srect[rect_i++];
 			sr->id = i;
-			unsigned w = rect->u;
-			unsigned h = rect->v;
-			if (w & SOLID_MASK) {
-				w &= ~SOLID_MASK;
+			unsigned w = rect->u & 0xffff;
+			unsigned h = rect->v & 0xffff;
+			if (rect->flags & SOLID_MASK) {
 				w += 2;
 				h += 2;
 			}
