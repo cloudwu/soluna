@@ -25,42 +25,16 @@ lbank_add(lua_State *L) {
 	int h = luaL_checkinteger(L, 3);
 	int dx = luaL_optinteger(L, 4, 0);
 	int dy = luaL_optinteger(L, 5, 0);
-	int solid = lua_toboolean(L, 6);
+	int flags = luaL_optinteger(L, 6, 0);
 	if (w <= 0 || w > 0xffff || h <=0 || h >= 0xffff)
 		return luaL_error(L, "Invalid sprite size (%d * %d)", w, h);
 	if (dx < -0x8000 || dx > 0x7fff || dy < -0x8000 || dy > 0x7ffff)
 		return luaL_error(L, "Invalid sprite offset (%d * %d)", dx, dy);
-	r->flags = 0;
-	if (solid)
-		r->flags |= SPRITE_FLAG_SOLID;
+	r->flags = flags;
 	r->u = w;
 	r->v = h;
 	r->off = (dx + 0x8000) << 16 | (dy + 0x8000);
 	r->texid = luaL_optinteger(L, 7, INVALID_TEXTUREID);
-	lua_pushinteger(L, b->n);
-	return 1;
-}
-
-static int
-lbank_target(lua_State *L) {
-	struct sprite_bank *b = (struct sprite_bank *)luaL_checkudata(L, 1, "SOLUNA_SPRITEBANK");
-	if (b->n >= b->cap) {
-		return luaL_error(L, "Too many sprite (%d)", b->n);
-	}
-	int w = luaL_checkinteger(L, 2);
-	int h = luaL_checkinteger(L, 3);
-	int texid = luaL_checkinteger(L, 4);
-	int opaque = lua_toboolean(L, 5);
-	if (w <= 0 || w > 0xffff || h <= 0 || h > 0xffff)
-		return luaL_error(L, "Invalid target size (%d * %d)", w, h);
-	struct sprite_rect *r = &b->rect[b->n++];
-	r->flags = SPRITE_FLAG_RT;
-	if (opaque)
-		r->flags |= SPRITE_FLAG_SOLID;
-	r->u = w;
-	r->v = h;
-	r->off = 0x8000 << 16 | 0x8000;
-	r->texid = texid;
 	lua_pushinteger(L, b->n);
 	return 1;
 }
@@ -226,7 +200,6 @@ lsprite_newbank(lua_State *L) {
 		luaL_Reg l[] = {
 			{ "__index", NULL },
 			{ "add", lbank_add },
-			{ "target", lbank_target },
 			{ "pack", lbank_pack },
 			{ "altas", lbank_altas },
 			{ "ptr", lbank_ptr },
@@ -250,6 +223,12 @@ luaopen_spritemgr(lua_State *L) {
 		{ NULL, NULL },
 	};
 	luaL_newlib(L, l);
+	lua_pushinteger(L, SPRITE_FLAG_SOLID);
+	lua_setfield(L, -2, "SOLID");
+	lua_pushinteger(L, SPRITE_FLAG_RT);
+	lua_setfield(L, -2, "RT");
+	lua_pushinteger(L, SPRITE_FLAG_PREMULTIPLIED);
+	lua_setfield(L, -2, "PREMULTIPLIED");
 	sprite_transform_init();
 	return 1;
 }

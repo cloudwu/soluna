@@ -26,9 +26,10 @@ local sprite = {}
 local function add_list(desc)
 	local b = {}
 	for _, item in ipairs(desc) do
+		local flags = item.solid and spritemgr.SOLID or 0
 		local n = #item
 		if n == 0 then
-			local id = sprite_bank:add(item.cw, item.ch, item.x, item.y, item.solid)
+			local id = sprite_bank:add(item.cw, item.ch, item.x, item.y, flags)
 			item.id = id
 			sprite[id] = item
 			b[item.name] = id
@@ -37,7 +38,7 @@ local function add_list(desc)
 			b[item.name] = pack
 			for i = 1, n do
 				local s = item[i]
-				local id = sprite_bank:add(s.cw, s.ch, s.x, s.y, item.solid)
+				local id = sprite_bank:add(s.cw, s.ch, s.x, s.y, flags)
 				sprite[id] = s
 				pack[i] = id
 			end
@@ -107,7 +108,11 @@ function S.target(w, h, opaque)
 	local texid = target_texid - 1
 	assert(texid >= packed_n, "Too many textures")
 	target_texid = texid
-	return sprite_bank:target(w, h, target_texid, opaque), target_texid
+	local flags = spritemgr.RT | spritemgr.PREMULTIPLIED
+	if opaque then
+		flags = flags | spritemgr.SOLID
+	end
+	return sprite_bank:add(w, h, 0, 0, flags, target_texid), target_texid
 end
 
 function S.preload(filename, content, w, h)

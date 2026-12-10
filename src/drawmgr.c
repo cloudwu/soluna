@@ -72,7 +72,7 @@ ldrawmgr_reset(lua_State *L) {
 }
 
 static int
-append_external_material(struct drawmgr * d, struct draw_primitive *base, int n, int matid, int texid) {
+append_external_material(struct drawmgr * d, struct draw_primitive *base, int n, int matid, int texid, int flags) {
 	int i;
 	struct sprite_rect * rect = d->bank->rect;
 
@@ -82,7 +82,7 @@ append_external_material(struct drawmgr * d, struct draw_primitive *base, int n,
 		}
 		struct draw_primitive_external * ext = (struct draw_primitive_external *)&base[i*2+1];
 		int sprite = ext->sprite;
-		if (sprite >= 0 && rect[sprite].texid != texid) {
+		if (sprite >= 0 && (rect[sprite].texid != texid || rect[sprite].flags != flags)) {
 			break;
 		}
 	}
@@ -135,10 +135,12 @@ append_draw(lua_State *L, struct drawmgr * d, struct draw_primitive *prim, int p
 			struct draw_primitive_external * ext = (struct draw_primitive_external *)&prim[i+1];
 			int sprite = ext->sprite;
 			int texid = -1;
+			int flags = 0;
 			if (sprite >= 0) {
 				texid = rect[sprite].texid;
+				flags = rect[sprite].flags;
 			}
-			i += append_external_material(d, p, (end_ptr - p)/2, index, texid) * 2;
+			i += append_external_material(d, p, (end_ptr - p)/2, index, texid, flags) * 2;
 		} else {
 			--index;
 			if (index >= rect_n)

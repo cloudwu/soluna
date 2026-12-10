@@ -153,7 +153,10 @@ lmaterial_external_draw_(lua_State *L, int ex) {
 	if (tv && m->texture_view_slot >= 0) {
 		m->bind->bindings.views[m->texture_view_slot] = tv->view;
 	}
-	sg_apply_pipeline(tv && tv->premultiplied ? m->premultiplied : m->pip);
+	struct draw_primitive_external *ext = (struct draw_primitive_external *)&prim[1];
+	int premultiplied = ext->sprite >= 0
+		&& (m->bank->rect[ext->sprite].flags & SPRITE_FLAG_PREMULTIPLIED);
+	sg_apply_pipeline(premultiplied ? m->premultiplied : m->pip);
 	if (m->uniform_slot >= 0) {
 		float uniform[8] = {
 			rt->framesize[0],

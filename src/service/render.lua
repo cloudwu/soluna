@@ -297,7 +297,6 @@ local function new_target(id, texid, w, h, color)
 		width = w,
 		height = h,
 		view = render.view { texture = img },
-		premultiplied = true,
 	}
 	STATE.pass[id] = STATE.drawmgr:newpass {
 		color0 = color or "clear",
