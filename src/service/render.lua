@@ -5,7 +5,7 @@ local embedsource = require "soluna.embedsource"
 local drawmgr = require "soluna.drawmgr"
 local file = require "soluna.file"
 
-global require, assert, pairs, pcall, ipairs, print, load, type, tostring, print_r, table
+global require, assert, pairs, pcall, ipairs, print, load, type, tostring, print_r, table, setmetatable
 
 local setting = require "soluna".settings()
 local STATE
@@ -148,28 +148,42 @@ function S.app(settings)
 	end
 end
 
--- todo: update mutiple images
 local update_image
 local new_targets = {}
+local update_image_meta = {}
+
+function update_image_meta:__call()
+	for tid, mem in pairs(self) do
+		local tex = STATE.textures[tid]
+		if tex == nil then
+			local texture_size = setting.texture_size
+			tex = render.image {
+				width = texture_size,
+				height = texture_size,
+			}
+			STATE.textures[tid] = tex
+			STATE.views[tid] = create_texture_view(tex, texture_size, texture_size)
+		end
+		tex:update(STATE.transient_buffer, mem)
+	end
+	update_image = nil
+end
+
+local function merge_imgmem(sets, imgmem)
+	local from = imgmem.from
+	for i = 1, #imgmem do
+		local tid = from + i
+		sets[tid] = imgmem[i]
+	end
+	return sets
+end
 
 local function delay_update_image(imgmem)
-	function update_image()
-		local from = imgmem.from
-		for i = 1, #imgmem do
-			local tid = from + i
-			local tex = STATE.textures[tid]
-			if tex == nil then
-				local texture_size = setting.texture_size
-				tex = render.image {
-					width = texture_size,
-					height = texture_size,
-				}
-				STATE.textures[tid] = tex
-				STATE.views[tid] = create_texture_view(tex, texture_size, texture_size)
-			end
-			tex:update(STATE.transient_buffer, imgmem[i])
-		end
-		update_image = nil
+	if update_image == nil then
+		update_image = merge_imgmem({}, imgmem)
+		setmetatable(update_image, update_image_meta)
+	else
+		merge_imgmem(update_image, imgmem)
 	end
 end
 
