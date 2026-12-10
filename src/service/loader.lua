@@ -28,7 +28,7 @@ local function add_list(desc)
 	for _, item in ipairs(desc) do
 		local n = #item
 		if n == 0 then
-			local id = sprite_bank:add(item.cw, item.ch, item.x, item.y)
+			local id = sprite_bank:add(item.cw, item.ch, item.x, item.y, item.solid)
 			item.id = id
 			sprite[id] = item
 			b[item.name] = id
@@ -37,7 +37,7 @@ local function add_list(desc)
 			b[item.name] = pack
 			for i = 1, n do
 				local s = item[i]
-				local id = sprite_bank:add(s.cw, s.ch, s.x, s.y)
+				local id = sprite_bank:add(s.cw, s.ch, s.x, s.y, item.solid)
 				sprite[id] = s
 				pack[i] = id
 			end
@@ -85,7 +85,7 @@ function S.pack()
 			local c = filecache[obj.filename]
 			local data = image.canvas(c.data, c.w, c.h, obj.cx, obj.cy, obj.cw, obj.ch)
 			local w, h, ptr = image.canvas_size(data)
-			r[id] = { id = id, data = ptr, x = x, y = y, w = w, h = h, stride = c.w * 4, dx = obj.x, dy = obj.y }
+			r[id] = { id = id, data = ptr, x = x, y = y, w = w, h = h, stride = c.w * 4, dx = obj.x, dy = obj.y, solid = obj.solid }
 		end
 		texid = texid + 1
 		results[i] = r
@@ -107,7 +107,7 @@ function S.target(w, h)
 	local texid = target_texid - 1
 	assert(texid >= packed_n, "Too many textures")
 	target_texid = texid
-	return sprite_bank:add(w, h, 0, 0, target_texid), target_texid
+	return sprite_bank:add(w, h, 0, 0, false, target_texid), target_texid
 end
 
 function S.preload(filename, content, w, h)

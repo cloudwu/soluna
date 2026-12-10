@@ -515,6 +515,45 @@ canvas_blit(lua_State *L) {
 }
 
 static int
+canvas_blit_border(lua_State *L) {
+	if (check_canvas(L, 1) == LUA_TSTRING)
+		return luaL_error(L, "dst canvas is readonly");
+	check_canvas(L, 2);
+	struct canvas * dst = (struct canvas *)lua_touserdata(L, 1);
+	struct canvas * src = (struct canvas *)lua_touserdata(L, 2);
+	int x = luaL_checkinteger(L, 3);
+	int y = luaL_checkinteger(L, 4);
+	int w = src->width;
+	int h = src->height;
+	if (x < 1 || y < 1 || x + w + 1 > dst->width || y + h + 1 > dst->height) {
+		return luaL_error(L, "src (%d x %d) is out of dst (%d x %d) + (%d, %d)", w, h, dst->width, dst->height, x, y);
+	}
+	int i;
+
+	// up
+	uint8_t * dst_ptr = (uint8_t *)dst->buffer + (y-1) * dst->stride + 4 * x;
+	const uint8_t *src_ptr = (const uint8_t *)src->buffer;
+	memcpy(dst_ptr, src_ptr, w * 4);
+
+	// first line of left border
+	dst_ptr = (uint8_t *)dst->buffer + y * dst->stride + 4 * x;
+
+	for (i=0;i<h;i++) {
+		memcpy(dst_ptr - 4, src_ptr, 4);
+		memcpy(dst_ptr + 4 * w, src_ptr + 4 * w - 4, 4);
+		src_ptr += src->stride;
+		dst_ptr += dst->stride;
+	}
+
+	// bottom
+	dst_ptr = (uint8_t *)dst->buffer + (y+src->height) * dst->stride + 4 * x;
+	src_ptr = (const uint8_t *)src->buffer + (src->height-1) * src->stride;
+	memcpy(dst_ptr, src_ptr, w * 4);
+
+	return 0;
+}
+
+static int
 image_makeindex(lua_State *L) {
 	if (lua_isnoneornil(L, 1)) {
 		lua_pushinteger(L, -1);
@@ -587,6 +626,7 @@ luaopen_image(lua_State *L) {
 		{ "canvas_size", image_canvas_size },
 		{ "new", image_new },
 		{ "blit", canvas_blit },
+		{ "blit_border", canvas_blit_border },
 		{ "makeindex", image_makeindex },
 		{ NULL, NULL },
 	};

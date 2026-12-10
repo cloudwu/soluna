@@ -1,0 +1,5 @@
+texture_size : 128
+width : 640
+height : 400
+background : 0x101820
+entry : solidquad.lua

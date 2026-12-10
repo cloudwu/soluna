@@ -10,6 +10,7 @@
 #define INVALID_TEXTUREID 0xffff
 
 #define MAX_NODE 8192
+#define SOLID_MASK 0x80000000
 
 #define STB_RECT_PACK_IMPLEMENTATION
 #include "stb/stb_rect_pack.h"
@@ -25,16 +26,31 @@ lbank_add(lua_State *L) {
 	int h = luaL_checkinteger(L, 3);
 	int dx = luaL_optinteger(L, 4, 0);
 	int dy = luaL_optinteger(L, 5, 0);
+	int solid = lua_toboolean(L, 6);
 	if (w <= 0 || w > 0xffff || h <=0 || h >= 0xffff)
 		return luaL_error(L, "Invalid sprite size (%d * %d)", w, h);
 	if (dx < -0x8000 || dx > 0x7fff || dy < -0x8000 || dy > 0x7ffff)
 		return luaL_error(L, "Invalid sprite offset (%d * %d)", dx, dy);
+	if (solid) {
+		w |= SOLID_MASK;
+	}
 	r->u = w;
 	r->v = h;
 	r->off = (dx + 0x8000) << 16 | (dy + 0x8000);
-	r->texid = luaL_optinteger(L, 6, INVALID_TEXTUREID);
+	r->texid = luaL_optinteger(L, 7, INVALID_TEXTUREID);
 	lua_pushinteger(L, b->n);
 	return 1;
+}
+
+static void
+gen_rect_uv(struct sprite_rect *rect, stbrp_rect *sr) {
+	if (rect->u & SOLID_MASK) {
+		rect->u = (sr->x + 1) << 16 | (rect->u & ~SOLID_MASK);
+		rect->v = (sr->y + 1) << 16 | rect->v;
+	} else {
+		rect->u = sr->x << 16 | rect->u;
+		rect->v = sr->y << 16 | rect->v;
+	}
 }
 
 static int
@@ -50,9 +66,16 @@ pack_sprite(struct sprite_bank *b, stbrp_context *ctx, stbrp_node *tmp, stbrp_re
 			rect->texid = last_texid;
 			stbrp_rect * sr = &srect[rect_i++];
 			sr->id = i;
+			unsigned w = rect->u;
+			unsigned h = rect->v;
+			if (w & SOLID_MASK) {
+				w &= ~SOLID_MASK;
+				w += 2;
+				h += 2;
+			}
 			// reserve 1 pixel border
-			sr->w = (rect->u + 1) & 0xffff;
-			sr->h = (rect->v + 1) & 0xffff;
+			sr->w = (w + 1) & 0xffff;
+			sr->h = (h + 1) & 0xffff;
 			if (sr->w > b->texture_size || sr->h > b->texture_size) {
 				return -1;
 			}
@@ -64,8 +87,7 @@ pack_sprite(struct sprite_bank *b, stbrp_context *ctx, stbrp_node *tmp, stbrp_re
 		for (j=0;j<rect_i;j++) {
 			stbrp_rect * sr = &srect[j];
 			struct sprite_rect *rect = &b->rect[sr->id];
-			rect->u = sr->x << 16 | (sr->w - 1);
-			rect->v = sr->y << 16 | (sr->h - 1);
+			gen_rect_uv(rect, sr);
 			rect->texid = last_texid;
 		}
 		*reserved_n = 0;
@@ -77,8 +99,7 @@ pack_sprite(struct sprite_bank *b, stbrp_context *ctx, stbrp_node *tmp, stbrp_re
 			stbrp_rect * sr = &srect[j];
 			struct sprite_rect *rect = &b->rect[sr->id];
 			if (sr->was_packed) {
-				rect->u = sr->x << 16 | (sr->w - 1);
-				rect->v = sr->y << 16 | (sr->h - 1);
+				gen_rect_uv(rect, sr);
 				rect->texid = last_texid;
 			} else {
 				stbrp_rect * tmp = &srect[n];

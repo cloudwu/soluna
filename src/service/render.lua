@@ -329,6 +329,9 @@ function S.load_sprites(name)
 		for id, v in pairs(rects[i]) do
 			local src = image.canvas(v.data, v.w, v.h, v.stride)
 			image.blit(canvas, src, v.x, v.y)
+			if v.solid then
+				image.blit_border(canvas, src, v.x, v.y)
+			end
 		end
 		imgmems[i] = imgmem
 	end
