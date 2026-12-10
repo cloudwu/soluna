@@ -22,10 +22,9 @@ sprite_transform_init() {
 }
 
 static inline void
-sincos_lut(int d, int *sin, int *cos) {
-	int x = (unsigned)d;
-	*sin = sin_lut[x];
-	*cos = sin_lut[(4096 + 1024 - x) % 4096];
+sincos_lut(int x, int *sin, int *cos) {
+	*sin = sin_lut[x & 0xfff];
+	*cos = sin_lut[(1024 - x) & 0xfff];
 }
 
 void
@@ -45,7 +44,7 @@ sprite_transform_apply(struct draw_primitive *p, struct transform * t) {
 		y >>= 24;
 
 		int r = p->sr & 0xfff;
-		r = (r + t->r) % 4096;
+		r = (r + t->r) & 0xfff;
 		p->sr = (p->sr & ~0xfff) | r;
 	} else {
 		x = p->x;
@@ -67,7 +66,8 @@ void
 sprite_transform_set(struct transform *t, float s, float r, float x, float y) {
 	t->s = (int32_t)(s * 4096);
 	const float rot_scale = 2048.0 / 3.1415927;
-	t->r = (int)(r * rot_scale) % 4096;
+	// (int) r * rot_scale can be negative, use & 0xfff instead of % 4096
+	t->r = ((int)(r * rot_scale)) & 0xfff;
 	t->x = (int32_t)(x * 256);
 	t->y = (int32_t)(y * 256);
 }
