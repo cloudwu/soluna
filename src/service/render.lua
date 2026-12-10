@@ -307,9 +307,9 @@ local function new_target(id, texid, w, h, color)
 	}
 end
 
-function S.target(w, h, color)
+function S.target(w, h, color, opaque)
 	local loader = ltask.uniqueservice "loader"
-	local sprite, texid = ltask.call(loader, "target", w, h)
+	local sprite, texid = ltask.call(loader, "target", w, h, opaque)
 	STATE.pass_n = STATE.pass_n + 1
 	local id = STATE.pass_n
 	new_targets[#new_targets + 1] = function()

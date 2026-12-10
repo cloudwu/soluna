@@ -103,11 +103,11 @@ function S.write(id, filename)
 	img:write(filename)
 end
 
-function S.target(w, h)
+function S.target(w, h, opaque)
 	local texid = target_texid - 1
 	assert(texid >= packed_n, "Too many textures")
 	target_texid = texid
-	return sprite_bank:add(w, h, 0, 0, false, target_texid), target_texid
+	return sprite_bank:target(w, h, target_texid, opaque), target_texid
 end
 
 function S.preload(filename, content, w, h)
