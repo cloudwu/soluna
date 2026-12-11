@@ -30,6 +30,7 @@ compile_shader(objdeps)
 lm:source_set "soluna_src" {
 	sources = {
 		"src/*.c",
+		"3rd/miniaudio/extras/stb_vorbis.c",
 		"extlua/extlua_impl.c",
 		"extlua/materialapi_impl.c",
 	},

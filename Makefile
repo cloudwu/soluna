@@ -136,6 +136,9 @@ $(BUILD)/soluna_entry.o : src/entry.c src/version.h
 $(BUILD)/soluna_%.o : src/%.c
 	$(COMPILE_C) $(LUAINC) $(3RDINC) $(SHADERINC) $(YOGAINC) $(ZLIBINC) $(MINIAUDIOINC) -I.
 
+$(BUILD)/vorbis.o : 3rd/miniaudio/extras/stb_vorbis.c
+	$(COMPILE_C)
+
 $(BUILD)/platform_%.o : src/platform/windows/%.c
 	$(COMPILE_C) $(LUAINC) $(3RDINC) $(SHADERINC) $(YOGAINC) $(ZLIBINC) -Isrc
 
@@ -164,7 +167,7 @@ $(BUILD)/extlua_impl.o : extlua/extlua_impl.c
 $(BUILD)/materialapi_impl.o : extlua/materialapi_impl.c
 	$(COMPILE_C) $(LUAINC) $(3RDINC) -Iextlua
 
-$(BIN)/$(APPNAME): $(MAIN_O) $(PLATFORM_O) $(EXTLUA_O) $(LTASK_O) $(LUA_O) $(DATALIST_O) $(BUILD)/yoga.o $(ZLIB_O) $(MINIZIP_O)
+$(BIN)/$(APPNAME): $(MAIN_O) $(PLATFORM_O) $(EXTLUA_O) $(LTASK_O) $(LUA_O) $(DATALIST_O) $(BUILD)/yoga.o $(BUILD)/vorbis.o $(ZLIB_O) $(MINIZIP_O)
 	$(LD) $(OUTPUT_EXE) $@ $^ $(LDFLAGS)
 
 $(BIN)/sample.dll : extlua/extlua.c extlua/materialapi.c extlua/extlua_sample.c | $(EXTLUA_SHADER_O)

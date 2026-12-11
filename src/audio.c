@@ -7,6 +7,9 @@
 #include <emscripten.h>
 #endif
 
+#define STB_VORBIS_HEADER_ONLY
+#include "extras/stb_vorbis.c"
+
 #define MA_NO_WIN32_FILEIO
 #define MA_NO_MP3
 #define MA_NO_FLAC
