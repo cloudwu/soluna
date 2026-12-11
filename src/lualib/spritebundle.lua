@@ -81,7 +81,7 @@ local function crop(item, filecache)
 		for i = 1, col do
 			cx = 0
 			for j = 1, row do
-				local s = { cx = cx, cy = cy, cw = cw, ch = ch , x = offx , y = offy, filename = filename }
+				local s = { cx = cx, cy = cy, cw = cw, ch = ch , x = offx , y = offy, filename = filename, solid = item.solid }
 				item[count] = s
 				crop_(s, c)
 				count = count + 1
