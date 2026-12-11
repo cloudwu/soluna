@@ -171,9 +171,10 @@ end
 ---@param w integer 宽度 / Width
 ---@param h integer 高度 / Height
 ---@param color? integer 清屏颜色，默认为透明 / Clear color; defaults to transparent
+---@param opaque? boolean 是否禁用该 sprite 在默认材质下的 alpha 混合，默认为 false / Whether to disable alpha blending for this sprite with the default material; defaults to false.
 ---@return integer pass 用于 `batch:pass` / For `batch:pass`
 ---@return integer sprite
-function soluna.target(w, h, color)
+function soluna.target(w, h, color, opaque)
 end
 
 ---加载音频定义 bundle

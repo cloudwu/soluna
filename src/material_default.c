@@ -93,7 +93,7 @@ lmaterial_default_draw_(lua_State *L, int ex) {
 	if (r->flags & SPRITE_FLAG_SOLID) {
 		sg_apply_pipeline(m->noalpha);
 	} else {
-		sg_apply_pipeline(tv->premultiplied ? m->premultiplied : m->pip);
+		sg_apply_pipeline((r->flags & SPRITE_FLAG_PREMULTIPLIED) ? m->premultiplied : m->pip);
 	}
 	sg_apply_uniforms(UB_vs_params, &(sg_range){ &uniform, sizeof(vs_params_t) });
 	
@@ -135,6 +135,7 @@ init_pipeline(struct material_default *p) {
 	p->pip = util_make_pipeline(&desc, texquad_shader_desc, "default-pipeline", 1);
 	desc.colors[0].blend.src_factor_rgb = SG_BLENDFACTOR_ONE;
 	p->premultiplied = sg_make_pipeline(&desc);
+	desc.colors[0].blend.enabled = false;
 	p->noalpha = util_make_pipeline(&desc, texquad_shader_desc, "default-pipeline-noalpha", 0);
 }
 

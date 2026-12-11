@@ -80,9 +80,9 @@ function soluna.load_sprites(filename)
 	return sprites
 end
 
-function soluna.target(w, h, color)
+function soluna.target(w, h, color, opaque)
 	local render = ltask.uniqueservice "render"
-	return ltask.call(render, "target", w, h, color)
+	return ltask.call(render, "target", w, h, color, opaque)
 end
 
 local audio_service
