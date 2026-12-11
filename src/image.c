@@ -534,6 +534,8 @@ canvas_blit_border(lua_State *L) {
 	uint8_t * dst_ptr = (uint8_t *)dst->buffer + (y-1) * dst->stride + 4 * x;
 	const uint8_t *src_ptr = (const uint8_t *)src->buffer;
 	memcpy(dst_ptr, src_ptr, w * 4);
+	memcpy(dst_ptr - 4, src_ptr, 4);
+	memcpy(dst_ptr + w * 4, src_ptr + (w - 1) * 4, 4);
 
 	// first line of left border
 	dst_ptr = (uint8_t *)dst->buffer + y * dst->stride + 4 * x;
@@ -549,6 +551,8 @@ canvas_blit_border(lua_State *L) {
 	dst_ptr = (uint8_t *)dst->buffer + (y+src->height) * dst->stride + 4 * x;
 	src_ptr = (const uint8_t *)src->buffer + (src->height-1) * src->stride;
 	memcpy(dst_ptr, src_ptr, w * 4);
+	memcpy(dst_ptr - 4, src_ptr, 4);
+	memcpy(dst_ptr + w * 4, src_ptr + (w - 1) * 4, 4);
 
 	return 0;
 }
