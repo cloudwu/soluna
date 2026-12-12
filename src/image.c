@@ -344,8 +344,6 @@ static int
 image_new(lua_State *L) {
 	int w = luaL_checkinteger(L, 1);
 	int h = luaL_checkinteger(L, 2);
-	uint8_t * buffer = (uint8_t *)lua_newuserdatauv(L, w * h * 4, 0);
-	
 	size_t sz = 0;
 	const char *data = NULL;
 	switch (lua_type(L, 3)) {
@@ -361,6 +359,7 @@ image_new(lua_State *L) {
 		sz = lua_rawlen(L, 3);
 		break;
 	}
+	uint8_t * buffer = (uint8_t *)lua_newuserdatauv(L, w * h * 4, 0);
 	if (sz == 0) {
 		memset(buffer, 0, w * h * 4);
 	} else if (sz == w*h*4) {
