@@ -50,13 +50,8 @@ void main() {
 	float dis = texture(sampler2D(tex,smp), uv).r;
 	float smoothing = length(fwidth(uv)) * 128.0 * dist_multiplier;
 	float alpha = smoothstep(edge_mask - smoothing, edge_mask + smoothing, dis);
-	float color_alpha = ((color >> 24) & 0xff) / 255.0f;
-	vec4 c = vec4(
-		((color >> 16) & 0xff) / 255.0f,
-		((color >> 8) & 0xff) / 255.0f,
-		((color) & 0xff) / 255.0f,
-		color_alpha * alpha);
-	frag_color = c;
+	vec4 rgba = unpackUnorm4x8(uint(color)).zyxw;
+	frag_color = vec4(rgba.rgb, rgba.a * alpha);
 }
 @end
 
