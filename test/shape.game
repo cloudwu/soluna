@@ -1,0 +1,4 @@
+entry : shape.lua
+width : 840
+height : 320
+background : 0x182338

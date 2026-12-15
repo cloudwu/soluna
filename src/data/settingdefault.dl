@@ -1,4 +1,6 @@
 sprite_max : 0x40000
+shape_max : 4096
+shape_vertex_max : 65536
 texture_size : 2048
 srbuffer_size : 0x10000
 batch_size : 65536
