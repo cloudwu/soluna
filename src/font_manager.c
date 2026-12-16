@@ -468,12 +468,18 @@ font_manager_update(struct font_manager *F, int fontid, int codepoint, struct fo
 	int width, height, xoff, yoff;
 
 	unsigned char *tmp = stbtt_GetCodepointSDF(fi, scale, codepoint, DISTANCE_OFFSET, ONEDGE_VALUE, PIXEL_DIST_SCALE, &width, &height, &xoff, &yoff);
-	if (tmp == NULL) {
-		return NULL;
-	}
 	
 	const uint8_t *src = (const uint8_t *)tmp;
 	buffer += stride * glyph->v + glyph->u;
+
+	if (tmp == NULL) {
+		int i;
+		for (i=0;i<FONT_MANAGER_GLYPHSIZE;i++) {
+			memset(buffer, 0, FONT_MANAGER_GLYPHSIZE);
+			buffer += stride;
+		}
+		return NULL;
+	}
 
 	int src_stride = width;
 	if (width > FONT_MANAGER_GLYPHSIZE)
