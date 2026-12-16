@@ -134,7 +134,7 @@ $(BUILD)/soluna_entry.o : src/entry.c src/version.h
 	$(COMPILE_C) $(LUAINC) $(3RDINC) -DSOLUNA_HASH_VERSION=\"$(VERSION)\"
 
 $(BUILD)/soluna_%.o : src/%.c
-	$(COMPILE_C) $(LUAINC) $(3RDINC) $(SHADERINC) $(YOGAINC) $(ZLIBINC) $(MINIAUDIOINC) -I.
+	$(COMPILE_C) $(LUAINC) $(3RDINC) $(SHADERINC) $(YOGAINC) $(ZLIBINC) $(MINIAUDIOINC) -I. -Iextlua
 
 $(BUILD)/vorbis.o : 3rd/miniaudio/extras/stb_vorbis.c
 	$(COMPILE_C)
