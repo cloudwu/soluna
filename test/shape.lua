@@ -6,8 +6,8 @@ soluna.set_window_title "Soluna shape sample"
 local POSITION <const> = 0
 local COVERAGE <const> = 1
 
-local function geometry(format, triangles, x0, y0, x1, y1)
-	return string.pack("=I4I4ffffI4", 1, #triangles * 3, x0, y0, x1, y1, format)
+local function geometry(format, triangles)
+	return string.pack("=I4I4I4", 1, #triangles * 3, format)
 		.. table.concat(triangles)
 end
 
@@ -26,7 +26,7 @@ local function concave()
 	local t = {}
 	quad(t, 0, 0, 96, 24)
 	quad(t, 0, 24, 24, 72)
-	return geometry(POSITION, t, 0, 0, 96, 96)
+	return geometry(POSITION, t)
 end
 
 local function hole()
@@ -35,7 +35,7 @@ local function hole()
 	quad(t, 0, 24, 24, 48)
 	quad(t, 72, 24, 24, 48)
 	quad(t, 0, 72, 96, 24)
-	return geometry(POSITION, t, 0, 0, 96, 96)
+	return geometry(POSITION, t)
 end
 
 local function coverage(x, y, nx, ny, amount)
@@ -66,7 +66,7 @@ local function polygon(n, radius, format)
 			t[#t + 1] = b .. c .. d
 		end
 	end
-	return geometry(format, t, -radius, -radius, radius, radius)
+	return geometry(format, t)
 end
 
 local batch = (...).batch

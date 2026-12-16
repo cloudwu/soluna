@@ -16,7 +16,6 @@ enum shape_geo_format {
 struct shape_geo_header {
 	uint32_t version;
 	uint32_t count;
-	float minx, miny, maxx, maxy;
 	uint32_t format;	// enum shape_geo_format
 };
 

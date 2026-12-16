@@ -18,13 +18,12 @@
 #define MATERIAL_TYPE "SOLUNA_MATERIAL_SHAPE"
 
 struct shape_command {
-	int32_t marker;		// -1 : no texture
+	struct draw_primitive_external header;
 	uint32_t id;
 	uint32_t color;		// ARGB
-	uint32_t pad;
 };
 
-typedef char shape_command_size_check[(sizeof(struct shape_command) == 16) ? 1 : -1];
+typedef char shape_command_size_check[(sizeof(struct shape_command) <= sizeof(struct draw_primitive)) ? 1 : -1];
 
 struct instance {
 	float x, y;
@@ -45,7 +44,15 @@ struct material_shape {
 };
 
 static int material_id;
-enum { PENDING = 6, BUFFERS };
+enum {
+	UV_VERTICES = 1,
+	UV_INSTANCES,
+	UV_BINDINGS,
+	UV_TRANSIENT,
+	UV_SR,
+	UV_PENDING,
+	UV_BUFFERS,
+};
 
 static int
 lload(lua_State *L) {
@@ -56,18 +63,13 @@ lload(lua_State *L) {
 		return luaL_error(L, "Too many shapes");
 	lua_createtable(L, n, 0);
 	int ids = lua_gettop(L);
-	lua_createtable(L, n, 0);
-	int meshes = lua_gettop(L);
 	int count = m->count;
 	// Keep new offsets private until every mesh has passed validation.
 	for (int i = 1; i <= (int)n; i++) {
-		lua_rawgeti(L, 2, i);
-		if (lua_istable(L, -1)) {
-			lua_getfield(L, -1, "geometry");
-			lua_remove(L, -2);
-		}
+		if (lua_rawgeti(L, 2, i) != LUA_TSTRING)
+			return luaL_error(L, "Expected shape geometry string at index %d", i);
 		size_t size;
-		const char *data = luaL_checklstring(L, -1, &size);
+		const char *data = lua_tolstring(L, -1, &size);
 		struct shape_geo_header h;
 		if (size < sizeof(h))
 			return luaL_error(L, "Missing shape header at %d", i);
@@ -82,34 +84,34 @@ lload(lua_State *L) {
 		if (h.count > (uint32_t)(m->max_vertex - m->first[count]))
 			return luaL_error(L, "Too many shape vertices");
 		m->first[count + 1] = m->first[count] + h.count;
-		lua_rawseti(L, meshes, i);
+		lua_pop(L, 1);
 		lua_pushinteger(L, ++count);
 		lua_rawseti(L, ids, i);
 	}
-	lua_getiuservalue(L, 1, PENDING);
+	lua_getiuservalue(L, 1, UV_PENDING);
 	for (int i = 1; i <= (int)n; i++) {
-		lua_rawgeti(L, meshes, i);
+		lua_rawgeti(L, 2, i);
 		lua_rawseti(L, -2, m->count + i);
 	}
 	m->count = count;
-	lua_settop(L, ids);
+	lua_pop(L, 1);
 	return 1;
 }
 
 // GPU objects must be created on the render thread. Delay until first use.
 static void
 init_buffers(lua_State *L, struct material_shape *m) {
-	lua_getiuservalue(L, 1, BUFFERS);
+	lua_getiuservalue(L, 1, UV_BUFFERS);
 	lua_call(L, 0, 1);
 	lua_insert(L, 1);	// util_ref_object expects the descriptor before the material
-	util_ref_object(L, &m->vertices, 1, "vertex_buffer", "SOKOL_BUFFER", 0);
-	util_ref_object(L, &m->instances, 2, "inst_buffer", "SOKOL_BUFFER", 0);
-	util_ref_object(L, &m->bind, 3, "bindings", "SOKOL_BINDINGS", 1);
-	util_ref_object(L, &m->tb, 4, "transient_buffer", "SOKOL_TRANSIENT", 0);
-	util_ref_object(L, &m->sr, 5, "sr_buffer", "SOLUNA_SRBUFFER", 1);
+	util_ref_object(L, &m->vertices, UV_VERTICES, "vertex_buffer", "SOKOL_BUFFER", 0);
+	util_ref_object(L, &m->instances, UV_INSTANCES, "inst_buffer", "SOKOL_BUFFER", 0);
+	util_ref_object(L, &m->bind, UV_BINDINGS, "bindings", "SOKOL_BINDINGS", 1);
+	util_ref_object(L, &m->tb, UV_TRANSIENT, "transient_buffer", "SOKOL_TRANSIENT", 0);
+	util_ref_object(L, &m->sr, UV_SR, "sr_buffer", "SOLUNA_SRBUFFER", 1);
 	lua_remove(L, 1);
 	lua_pushnil(L);
-	lua_setiuservalue(L, 1, BUFFERS);
+	lua_setiuservalue(L, 1, UV_BUFFERS);
 	sg_pipeline_desc desc = {
 		.primitive_type = SG_PRIMITIVETYPE_TRIANGLES,
 		.layout.attrs = {
@@ -139,7 +141,7 @@ lreset(lua_State *L) {
 	size_t size = (m->first[m->count] - first) * sizeof(struct shape_geo_vertex);
 	struct shape_geo_vertex *vertices = lua_newuserdatauv(L, size, 0);
 	struct shape_geo_vertex *out = vertices;
-	lua_getiuservalue(L, 1, PENDING);
+	lua_getiuservalue(L, 1, UV_PENDING);
 	for (int i = m->uploaded; i < m->count; i++) {
 		lua_rawgeti(L, -1, i + 1);
 		const char *data = lua_tostring(L, -1);
@@ -163,7 +165,7 @@ lreset(lua_State *L) {
 	util_transient_buffer_append(L, m->tb, m->vertices, vertices, size, first * sizeof(*out));
 	m->uploaded = m->count;
 	lua_newtable(L);
-	lua_setiuservalue(L, 1, PENDING);
+	lua_setiuservalue(L, 1, UV_PENDING);
 	return 0;
 }
 
@@ -203,8 +205,8 @@ lsubmit(lua_State *L) {
 	return 0;
 }
 
-static int
-ldraw(lua_State *L) {
+static inline int
+ldraw_(lua_State *L, int ex) {
 	struct material_shape *m = luaL_checkudata(L, 1, MATERIAL_TYPE);
 	struct draw_primitive *prim = lua_touserdata(L, 2);
 	int n = luaL_checkinteger(L, 3);
@@ -214,6 +216,8 @@ ldraw(lua_State *L) {
 	vs.expand = 1.0f / rt->dpi_scale;
 	sg_apply_pipeline(m->pipeline);
 	sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs));
+	if (ex)
+		sg_apply_bindings(&m->bind->bindings);
 	// Only combine adjacent instances. Overlapping transparent shapes need order.
 	for (int i = 0; i < n;) {
 		struct shape_command *c = (struct shape_command *)&prim[i * 2 + 1];
@@ -221,13 +225,30 @@ ldraw(lua_State *L) {
 		while (end < n && ((struct shape_command *)&prim[end * 2 + 1])->id == c->id)
 			++end;
 		int first = m->first[c->id - 1];
-		m->bind->bindings.vertex_buffer_offsets[0] = m->bind->base * sizeof(struct instance);
-		sg_apply_bindings(&m->bind->bindings);
-		sg_draw(first, m->first[c->id] - first, end - i);
+		int count = m->first[c->id] - first;
+		if (ex) {
+			sg_draw_ex(first, count, end - i, 0, m->bind->base);
+		} else {
+			size_t offset = m->bind->base * sizeof(struct instance);
+			m->bind->bindings.vertex_buffer_offsets[0] += offset;
+			sg_apply_bindings(&m->bind->bindings);
+			sg_draw(first, count, end - i);
+			m->bind->bindings.vertex_buffer_offsets[0] -= offset;
+		}
 		m->bind->base += end - i;
 		i = end;
 	}
 	return 0;
+}
+
+static int
+ldraw(lua_State *L) {
+	return ldraw_(L, 0);
+}
+
+static int
+ldraw_ex(lua_State *L) {
+	return ldraw_(L, 1);
 }
 
 static int
@@ -239,21 +260,21 @@ lnew_material_shape(lua_State *L) {
 		return luaL_error(L, "Invalid vertex capacity");
 	if (max_shape <= 0 || max_shape >= INT_MAX || (size_t)max_shape >= (SIZE_MAX - sizeof(struct material_shape)) / sizeof(int))
 		return luaL_error(L, "Invalid shape capacity");
-	struct material_shape *m = lua_newuserdatauv(L, sizeof(*m) + (max_shape + 1) * sizeof(int), BUFFERS);
+	struct material_shape *m = lua_newuserdatauv(L, sizeof(*m) + (max_shape + 1) * sizeof(int), UV_BUFFERS);
 	m->max_shape = max_shape;
 	m->max_vertex = max_vertex;
 	m->count = m->uploaded = m->first[0] = 0;
 	m->bind = NULL;
 	lua_pushvalue(L, 3);
-	lua_setiuservalue(L, -2, BUFFERS);
+	lua_setiuservalue(L, -2, UV_BUFFERS);
 	lua_newtable(L);
-	lua_setiuservalue(L, -2, PENDING);
+	lua_setiuservalue(L, -2, UV_PENDING);
 	if (luaL_newmetatable(L, MATERIAL_TYPE)) {
 		luaL_Reg methods[] = {
 			{ "load", lload },
 			{ "reset", lreset },
 			{ "submit", lsubmit },
-			{ "draw", ldraw },
+			{ "draw", DRAWFUNC(ldraw) },
 			{ NULL, NULL },
 		};
 		luaL_setfuncs(L, methods, 0);
@@ -286,10 +307,9 @@ lshape(lua_State *L) {
 	if (!(color & 0xff000000))
 		color |= 0xff000000;
 	struct shape_command *c = (struct shape_command *)lua_newuserdatauv(L, sizeof(*c), 1);
-	c->marker = -1;
+	c->header.sprite = -1;
 	c->id = (uint32_t)id;
 	c->color = color;
-	c->pad = 0;
 	lua_pushinteger(L, material_id);
 	lua_setiuservalue(L, -2, 1);
 	return 1;

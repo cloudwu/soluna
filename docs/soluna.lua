@@ -160,7 +160,7 @@ end
 ---注册静态三角网格，返回的 id 在渲染服务的生命周期内有效。
 ---Registers static meshes for the lifetime of the renderer. See extlua/shape_geo.h.
 ---The whole list is validated before registration. Meshes can be drawn immediately.
----@param geos (string|table)[] 几何字符串，或带 .geometry 的表 / Geometry strings, or tables with .geometry
+---@param geos string[] 每个字符串包含一个网格的头和顶点数据 / Each string contains one mesh header and its vertices.
 ---@return integer[] ids 1 基形状 id / 1 based shape ids
 function soluna.load_shapes(geos)
 end
