@@ -241,7 +241,7 @@ get_icon(struct font_manager *F, int cp, struct font_glyph *glyph) {
 	return 0;
 }
 
-// 1 exist in cache. 0 not exist in cache , call font_manager_update. -1 failed.
+// 1: no atlas update needed. 0: call font_manager_update. -1: failed.
 static int
 font_manager_touch_unsafe(struct font_manager *F, int font, int codepoint, struct font_glyph *glyph) {
 	int cp = codepoint_key(font, codepoint);
@@ -303,6 +303,11 @@ font_manager_touch_unsafe(struct font_manager *F, int font, int codepoint, struc
 	glyph->advance_y = (short)((ascent - descent) * scale + 0.5f);
 	glyph->u = 0;
 	glyph->v = 0;
+
+	if (ix0 == ix1 || iy0 == iy1) {
+		glyph->w = glyph->h = 0;
+		return 1;
+	}
 
 	if (last_node->version == F->version)	// full ?
 		return -1;
