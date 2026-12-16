@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
-#include <stb/stb_truetype.h>
+#include <stb_truetype/stb_truetype.h>
 #include "font_define.h"
 
 struct font_manager;

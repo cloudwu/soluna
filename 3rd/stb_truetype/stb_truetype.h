@@ -2331,6 +2331,7 @@ static int stbtt__GetGlyphShapeT2(const stbtt_fontinfo *info, int glyph_index, s
    stbtt__csctx output_ctx = STBTT__CSCTX_INIT(0);
    if (stbtt__run_charstring(info, glyph_index, &count_ctx)) {
       *pvertices = (stbtt_vertex*)STBTT_malloc(count_ctx.num_vertices*sizeof(stbtt_vertex), info->userdata);
+      if (!*pvertices) return 0;
       output_ctx.pvertices = *pvertices;
       if (stbtt__run_charstring(info, glyph_index, &output_ctx)) {
          STBTT_assert(output_ctx.num_vertices == count_ctx.num_vertices);
@@ -4689,6 +4690,41 @@ static int stbtt__solve_cubic(float a, float b, float c, float* r)
    }
 }
 
+// Soluna: CFF outlines contain cubic curves, which the SDF winding and
+// distance calculations both skip. Use the rasterizer's two-pass subdivision
+// and preserve the move at the start of each contour (nothings/stb#659).
+static stbtt_vertex *stbtt__flatten_cff_for_sdf(stbtt_vertex *verts, int *num_verts, float scale, void *userdata)
+{
+   int i, j, n, num_contours, *lengths;
+   stbtt_vertex *lines = NULL;
+   stbtt__point *points;
+
+   for (i = 0; i < *num_verts; ++i)
+      if (verts[i].type == STBTT_vcubic) break;
+   if (i == *num_verts) return verts;
+
+   points = stbtt_FlattenCurves(verts, *num_verts, 0.35f / scale, &lengths, &num_contours, userdata);
+   STBTT_free(verts, userdata);
+   if (!points) return NULL;
+
+   for (i = 0, n = 0; i < num_contours; ++i)
+      n += lengths[i];
+   if ((size_t) n <= (size_t) -1 / sizeof(*lines))
+      lines = (stbtt_vertex *) STBTT_malloc(n * sizeof(*lines), userdata);
+   if (lines) {
+      *num_verts = n;
+      for (i = 0, n = 0; i < num_contours; ++i) {
+         for (j = 0; j < lengths[i]; ++j, ++n) {
+            stbtt_setvertex(&lines[n], j == 0 ? STBTT_vmove : STBTT_vline,
+                            STBTT_ifloor(points[n].x + 0.5f), STBTT_ifloor(points[n].y + 0.5f), 0, 0);
+         }
+      }
+   }
+   STBTT_free(points, userdata);
+   STBTT_free(lengths, userdata);
+   return lines;
+}
+
 STBTT_DEF unsigned char * stbtt_GetGlyphSDF(const stbtt_fontinfo *info, float scale, int glyph, int padding, unsigned char onedge_value, float pixel_dist_scale, int *width, int *height, int *xoff, int *yoff)
 {
    float scale_x = scale, scale_y = scale;
@@ -4732,8 +4768,17 @@ STBTT_DEF unsigned char * stbtt_GetGlyphSDF(const stbtt_fontinfo *info, float sc
       float *precompute;
       stbtt_vertex *verts;
       int num_verts = stbtt_GetGlyphShape(info, glyph, &verts);
+      if (verts && info->cff.size)
+         verts = stbtt__flatten_cff_for_sdf(verts, &num_verts, scale, info->userdata);
+      if (!verts) return NULL;
       data = (unsigned char *) STBTT_malloc(w * h, info->userdata);
       precompute = (float *) STBTT_malloc(num_verts * sizeof(float), info->userdata);
+      if (!data || !precompute) {
+         STBTT_free(precompute, info->userdata);
+         STBTT_free(data, info->userdata);
+         STBTT_free(verts, info->userdata);
+         return NULL;
+      }
 
       for (i=0,j=num_verts-1; i < num_verts; j=i++) {
          if (verts[i].type == STBTT_vline) {
