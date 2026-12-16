@@ -338,6 +338,10 @@ function S.load_sprites(name)
 	return spr
 end
 
+function S.load_shapes(geos)
+	return STATE.shape:load(geos)
+end
+
 local function render_init(arg)
 	font.init()
 
@@ -394,7 +398,9 @@ local function render_init(arg)
 	STATE.materials_cobj = materials_cobj
 	for k,v in pairs(STATE.materials) do
 		materials_cobj[k] = v.cobj
-		if v.name == "text" then
+		if v.name == "shape" then
+			STATE.shape = v.cobj
+		elseif v.name == "text" then
 			views[v.cobj] = create_texture_view (font_texture, font.texture_size, font.texture_size)
 		end
 	end

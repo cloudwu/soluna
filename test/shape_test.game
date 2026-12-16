@@ -1,0 +1,6 @@
+entry : shape_test.lua
+width : 360
+height : 100
+shape_max : 4
+shape_vertex_max : 15
+tmpbuffer_size : 0x20000
