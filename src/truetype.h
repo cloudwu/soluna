@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include <stb/stb_truetype.h>
+#include <stb_truetype/stb_truetype.h>
 
 #define TRUETYPE_ID "TRUETYPE_ID"
 #define TRUETYPE_NAME "TRUETYPE_NAME"
