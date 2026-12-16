@@ -1,17 +1,14 @@
 local lm = require "luamake"
-local fs = require "bee.filesystem"
 local platform = require "bee.platform"
 
-local fs_basedir = lm.fs_basedir
-
 local function shdc_plat()
-	if lm.os == "windows" then
+	if platform.os == "windows" then
 		return "win32"
 	end
-	if lm.os == "linux" then
+	if platform.os == "linux" then
 		return "linux"
 	end
-	if lm.os == "macos" then
+	if platform.os == "macos" then
 		return platform.Arch == "arm64" and "osx_arm64" or "osx"
 	end
 	return "unknown"
@@ -21,27 +18,10 @@ local paths = {
 	macos = "$PATH/$NAME",
 	linux = "$PATH/$NAME",
 }
-local shdc = assert(paths[lm.os]):gsub("%$(%u+)", {
+local shdc = assert(paths[platform.os]):gsub("%$(%u+)", {
 	PATH = tostring(lm.basedir / "bin/sokol-tools-bin/bin" / shdc_plat()),
 	NAME = "sokol-shdc",
 })
-
-local function compile_shader(src, name, lang)
-	local dep = name .. "_shader"
-	local target = lm.basedir / lm.builddir / name
-	lm:runlua(dep) {
-		script = lm.basedir / "clibs/soluna/shader2c.lua",
-		inputs = lm.basedir / src,
-		outputs = target,
-		args = {
-			shdc,
-			"$in",
-			"$out",
-			lang,
-		},
-	}
-	return dep
-end
 
 local function shader_lang()
 	local plat = lm.platform
@@ -54,19 +34,28 @@ local function shader_lang()
 	if plat == "emcc" then
 		return "wgsl"
 	end
+	if plat == "android" then
+		return "glsl310es"
+	end
 	if plat == "linux" then
 		return "glsl430"
 	end
 	return "unknown"
 end
 
-return function(objdeps)
-	for path in fs.pairs(fs_basedir / "src") do
-		local lang = shader_lang()
-		if path:extension() == ".glsl" then
-			local base = path:stem():string()
-			local dep = compile_shader(path:string(), base .. ".glsl.h", lang)
-			objdeps[#objdeps + 1] = dep
-		end
-	end
+return function(src, name)
+	local dep = name .. "_shader"
+	local target = lm.basedir / lm.builddir / name
+	lm:runlua(dep) {
+		script = lm.basedir / "clibs/soluna/shader2c.lua",
+		inputs = { lm.basedir / src, shdc },
+		outputs = target,
+		args = {
+			shdc,
+			lm.basedir / src,
+			"$out",
+			shader_lang(),
+		},
+	}
+	return dep
 end

@@ -479,6 +479,10 @@ pusherror(lua_State * L) {
 #include <stdlib.h>
 #include <pwd.h>
 
+#if defined(__ANDROID__)
+#include "platform/android/soluna_android.h"
+#endif
+
 #define STAT_STRUCT struct stat
 #define STAT_FUNC stat
 
@@ -588,6 +592,9 @@ lpersonaldir(lua_State *L) {
 #if defined(__EMSCRIPTEN__)
   lua_pushstring(L, "/");
   return 1;
+#elif defined(__ANDROID__)
+	lua_pushstring(L, soluna_android_datadir());
+	return 1;
 #else
 	struct passwd *pw = getpwuid(getuid());
 	if (pw && pw->pw_dir) {

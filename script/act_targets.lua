@@ -14,7 +14,7 @@ lm:build "pages" {
 
 lm:build "nightly" {
     rule = "act_lua",
-    args = { "@act.lua", "nightly", "host_os=" .. lm.os },
+    args = { "@act.lua", "nightly", "host_os=" .. lm.os, "target=" .. (lm.nightly_target or "auto") },
     inputs = { "act.lua" },
 }
 

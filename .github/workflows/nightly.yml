@@ -62,14 +62,26 @@ jobs:
             echo "proceed=false" >> $GITHUB_OUTPUT
           fi
   build:
-    name: Nightly Build on ${{ matrix.os }}
+    name: Nightly Build on ${{ matrix.name }}
     needs: check
     if: needs.check.outputs.proceed == 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        include:
+          - name: Windows
+            os: windows-latest
+            target: auto
+          - name: macOS
+            os: macos-latest
+            target: auto
+          - name: Linux
+            os: ubuntu-latest
+            target: auto
+          - name: Android
+            os: ubuntu-latest
+            target: android
     steps:
       - uses: actions/checkout@v7
         with:
@@ -79,17 +91,18 @@ jobs:
         id: build
         with:
           soluna_path: "."
+          target: ${{ matrix.target }}
       - uses: actions/upload-artifact@v7
         name: Upload
         if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
         with:
-          name: "soluna-${{ runner.os }}-${{ steps.build.outputs.SOLUNA_BINARY }}"
+          name: "soluna-${{ matrix.name }}-${{ steps.build.outputs.SOLUNA_BINARY }}"
           if-no-files-found: "error"
           path: "${{ steps.build.outputs.SOLUNA_PATH }}"
           overwrite: "true"
       - uses: actions/upload-artifact@v7
         name: Upload Emscripten
-        if: (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && runner.os == 'Linux'
+        if: (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && runner.os == 'Linux' && matrix.target == 'auto'
         with:
           name: "soluna-emscripten"
           if-no-files-found: "error"
