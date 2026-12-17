@@ -13,6 +13,7 @@ static const char SOLUNA_EVENT_TOUCH_END[] = "touch_end";
 static const char SOLUNA_EVENT_TOUCH_CANCELLED[] = "touch_cancelled";
 static const char SOLUNA_EVENT_TOUCH[] = "touch";
 static const char SOLUNA_EVENT_WINDOW_RESIZE[] = "window_resize";
+static const char SOLUNA_EVENT_WINDOW_FOCUS[] = "window_focus";
 static const char SOLUNA_EVENT_WINDOW[] = "window";
 static const char SOLUNA_EVENT_CHAR[] = "char";
 static const char SOLUNA_EVENT_KEY[] = "key";
@@ -113,6 +114,12 @@ window_message(struct event_message *em, const sapp_event *ev) {
 		em->p[0] = ev->window_width;
 		em->p[1] = ev->window_height;
 		break;
+	case SAPP_EVENTTYPE_FOCUSED:
+	case SAPP_EVENTTYPE_UNFOCUSED:
+		em->typestr = SOLUNA_EVENT_WINDOW_FOCUS;
+		em->fmt = "b";
+		em->p[0] = ev->type == SAPP_EVENTTYPE_FOCUSED;
+		break;
 	default:
 		em->typestr = SOLUNA_EVENT_WINDOW;
 		em->fmt = "d";
@@ -162,6 +169,8 @@ app_event_unpack(struct event_message *em, const sapp_event* ev) {
 		touch_message(em, ev);
 		break;
 	case SAPP_EVENTTYPE_RESIZED:
+	case SAPP_EVENTTYPE_FOCUSED:
+	case SAPP_EVENTTYPE_UNFOCUSED:
 		window_message(em, ev);
 		break;
 	case SAPP_EVENTTYPE_CHAR:
