@@ -33,6 +33,7 @@
 
 #include "version.h"
 
+#define SOLUNA_MESSAGE_MAX 4
 #define FRAME_CALLBACK 1
 #define CLEANUP_CALLBACK 2
 #define EVENT_CALLBACK 3
@@ -103,43 +104,70 @@ void soluna_emit_char(uint32_t codepoint, uint32_t modifiers, bool repeat);
 
 struct soluna_message {
 	const char *type;
-	union {
-		int p[2];
-		uint64_t u64;
-	} v;
+	char fmt[SOLUNA_MESSAGE_MAX];
+	char content[];
 };
 
-struct soluna_string_message {
-	struct soluna_message message;
-	size_t size;
-	char data[];
-};
-
-static inline struct soluna_message *
-message_create(const char *type, int p1, int p2) {
-	struct soluna_message *msg = (struct soluna_message *)malloc(sizeof(*msg));
-	msg->type = type;
-	msg->v.p[0] = p1;
-	msg->v.p[1] = p2;
-	return msg;
-}
-
-static inline struct soluna_message *
-message_create64(const char *type, uint64_t p) {
-	struct soluna_message *msg = (struct soluna_message *)malloc(sizeof(*msg));
-	msg->type = type;
-	msg->v.u64 = p;
-	return msg;
-}
-
-static inline struct soluna_message *
-message_create_string(const char *type, const char *str, size_t len) {
-	struct soluna_string_message *msg = (struct soluna_string_message *)malloc(sizeof(*msg) + len + 1);
-	msg->message.type = type;
-	msg->size = len;
-	memcpy(msg->data, str, len);
-	msg->data[len] = '\0';
-	return &msg->message;
+static struct soluna_message *
+message_create(lua_State *L, const char *type, const char *fmt, int index) {
+	int i;
+	size_t sz = 0;
+	for (i=0;fmt[i] && i<SOLUNA_MESSAGE_MAX;i++) {
+		switch(fmt[i]) {
+		case 'd':
+			luaL_checkinteger(L, index+i);
+			sz += sizeof(int);
+			break;
+		case 'i':
+			luaL_checkinteger(L, index+i);
+			sz += sizeof(int64_t);
+			break;
+		case 's':	// string: const char *
+			size_t string_sz;
+			luaL_checklstring(L, index+i, &string_sz);
+			sz += string_sz + 1;
+			break;
+		case 'b':	// boolean
+			luaL_checktype(L, index+i, LUA_TBOOLEAN);
+			sz += 1;
+			break;
+		default:
+			luaL_error(L, "Invalid message fmt %s", fmt);
+			break;
+		}
+	}
+	struct soluna_message * r = (struct soluna_message *)malloc(sizeof(*r) + sz);
+	r->type = type;
+	char * content = r->content;
+	for (i=0;i<SOLUNA_MESSAGE_MAX;i++) {
+		r->fmt[i] = fmt[i];
+		if (fmt[i] == 0)
+			break;
+		switch(fmt[i]) {
+		case 'd':
+			int tmp_int = lua_tointeger(L, index+i);
+			memcpy(content, &tmp_int, sizeof(int));
+			content += sizeof(int);
+			break;
+		case 'i':
+			int64_t tmp_int64 = lua_tointeger(L, index+i);
+			memcpy(content, &tmp_int64, sizeof(int64_t));
+			content += sizeof(int64_t);
+			break;
+		case 's':	// string: const char *, size_t
+			size_t tmp_size;
+			const char * tmp_str = lua_tolstring(L, index+i, &tmp_size);
+			memcpy(content, tmp_str, tmp_size+1);
+			content += tmp_size+1;
+			break;
+		case 'b':	// boolean
+			int tmp_bool = lua_toboolean(L, index+i);
+			*content = tmp_bool ? 1 : 0;
+			content += 1;
+			break;
+		}
+	}
+	return r;
 }
 
 static inline void
@@ -159,32 +187,25 @@ soluna_emit_char(uint32_t codepoint, uint32_t modifiers, bool repeat) {
 	app_event(&ev);
 }
 
+static const char *
+check_cstr(lua_State *L, int index) {
+	if (lua_type(L, index) == LUA_TSTRING) {
+		return lua_tostring(L, index);
+	} else {
+		luaL_checktype(L, index, LUA_TLIGHTUSERDATA);
+		return (const char *)lua_touserdata(L, index);
+	}
+}
+
 static int
 lmessage_send(lua_State *L) {
 	luaL_checktype(L, 1, LUA_TLIGHTUSERDATA);
 	luaL_checktype(L, 2, LUA_TLIGHTUSERDATA);
 	int (*send_message)(void *ud, void *p) = lua_touserdata(L, 1);
 	void *send_message_ud = lua_touserdata(L, 2);
-	const char * what = NULL;
-	if (lua_type(L, 3) == LUA_TSTRING) {
-		what = lua_tostring(L, 3);
-	} else {
-		luaL_checktype(L, 3, LUA_TLIGHTUSERDATA);
-		what = (const char *)lua_touserdata(L, 3);
-	}
-	struct soluna_message * msg = NULL;
-	if (what == SOLUNA_EVENT_CLIPBOARD_PASTED && lua_type(L, 4) == LUA_TSTRING && lua_isnoneornil(L, 5)) {
-		size_t len = 0;
-		const char *str = lua_tolstring(L, 4, &len);
-		msg = message_create_string(what, str, len);
-	} else if (lua_isnoneornil(L, 5)) {
-		int64_t p1 = luaL_optinteger(L, 4, 0);
-		msg = message_create64(what, p1);
-	} else {
-		int p1 = luaL_checkinteger(L, 4);
-		int p2 = luaL_checkinteger(L, 5);
-		msg = message_create(what, p1, p2);
-	}
+	const char * what = check_cstr(L, 3);
+	const char * fmt = check_cstr(L, 4);
+	struct soluna_message * msg = message_create(L, what, fmt, 5);
 	int fail = send_message(send_message_ud, msg);
 	if (fail) {
 		message_release(msg);
@@ -198,18 +219,40 @@ lmessage_unpack(lua_State *L) {
 	luaL_checktype(L, 1, LUA_TLIGHTUSERDATA);
 	struct soluna_message *m = (struct soluna_message *)lua_touserdata(L,1);
 	lua_pushstring(L, m->type);
-	if (m->type == SOLUNA_EVENT_CLIPBOARD_PASTED) {
-		struct soluna_string_message *sm = (struct soluna_string_message *)m;
-		lua_pushlstring(L, sm->data, sm->size);
-		lua_pushnil(L);
-		lua_pushnil(L);
-	} else {
-		lua_pushinteger(L, m->v.p[0]);
-		lua_pushinteger(L, m->v.p[1]);
-		lua_pushinteger(L, m->v.u64);
+	int i;
+	const char * content = m->content;
+	for (i=0;m->fmt[i] && i<SOLUNA_MESSAGE_MAX;i++) {
+		switch(m->fmt[i]) {
+		case 'd':
+			int tmp_int;
+			memcpy(&tmp_int, content, sizeof(int));
+			lua_pushinteger(L, tmp_int);
+			content += sizeof(int);
+			break;
+		case 'i':
+			int64_t tmp_int64;
+			memcpy(&tmp_int64, content, sizeof(int64_t));
+			lua_pushinteger(L, tmp_int64);
+			content += sizeof(int64_t);
+			break;
+		case 'b':
+			int tmp_bool = *content ? 1 : 0;
+			lua_pushboolean(L, tmp_bool);
+			content += 1;
+			break;
+		case 's':
+			int tmp_size = strlen(content);
+			lua_pushlstring(L, content, tmp_size);
+			content += tmp_size+1;
+			break;
+		default:
+			const char *fmt = m->fmt;
+			message_release(m);
+			return luaL_error(L, "Invalid message fmt %s", fmt);
+		}
 	}
 	message_release(m);
-	return 4;
+	return 1 + i;
 }
 
 static void
@@ -240,14 +283,31 @@ levent_unpack(lua_State *L) {
 	struct event_message em;
 	app_event_unpack(&em, lua_touserdata(L, 1));
 	lua_pushlightuserdata(L, (void *)em.typestr);
-	if (em.str != NULL) {
-		lua_pushstring(L, em.str);
-		return 2;
+	lua_pushlightuserdata(L, (void *)em.fmt);
+	int i;
+	int pindex = 0;
+	for (i=0;em.fmt[i] && i < SOLUNA_MESSAGE_MAX;i++) {
+		switch(em.fmt[i]) {
+		case 'd':
+		case 'i':
+			lua_pushinteger(L, em.p[pindex]);
+			++pindex;
+			break;
+		case 'b':
+			lua_pushboolean(L, em.p[pindex]);
+			++pindex;
+			break;
+		case 's':
+			if (em.str == NULL)
+				lua_pushstring(L, "");
+			else
+				lua_pushstring(L, em.str);
+			break;
+		default:
+			return luaL_error(L, "Invalid event fmt %s", em.fmt);
+		}
 	}
-	lua_pushinteger(L, em.p1);
-	lua_pushinteger(L, em.p2);
-	lua_pushinteger(L, em.p3);
-	return 4;
+	return 2 + i;
 }
 
 static int

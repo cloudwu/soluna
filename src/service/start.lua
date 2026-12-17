@@ -45,17 +45,21 @@ end
 S.event = skip
 
 -- external message from soluna host
-function S.external(p)
-	local what, arg1, arg2 = message_unpack(p)
+
+local function invoke_event(what, ...)
 	local f = app[what]
 	if f then
-		f(arg1, arg2)
+		f(...)
 		return
 	end
 	local f = app_event[what]
 	if f then
-		f(arg1, arg2)
+		f(...)
 	end
+end
+
+function S.external(p)
+	invoke_event(message_unpack(p))
 end
 
 local cleanup = util.func_chain()

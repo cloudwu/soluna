@@ -130,7 +130,7 @@ local function start(config)
 		send_log_ud = logger_ud,
 		mqueue = appmsg_queue,
 		cleanup = function()
-			while not send_message "cleanup" do end
+			while not send_message ("cleanup", "") do end
 			bootstrap.wait(ctx)
 			api.deinit()
 			mqueue.delete(appmsg_queue)
@@ -141,7 +141,7 @@ local function start(config)
 			if v then
 				dispatch_appmsg(v)
 			end
-			if send_message("frame", count) then
+			if send_message("frame", "i", count) then
 				boot.mainthread_wait()
 			end
 		end,
