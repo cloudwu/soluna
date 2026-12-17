@@ -92,4 +92,10 @@ end
 function callback.window_resize(width, height)
 end
 
+---窗口焦点变化
+---Window focus event.
+---@param focused boolean true 为获得焦点，false 为失去焦点 / true for focused, false for unfocused
+function callback.window_focus(focused)
+end
+
 return callback
