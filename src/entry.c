@@ -281,7 +281,7 @@ static int
 levent_unpack(lua_State *L) {
 	luaL_checktype(L, 1, LUA_TLIGHTUSERDATA);
 	struct event_message em;
-	app_event_unpack(&em, lua_touserdata(L, 1));
+	app_event_unpack(L, &em, lua_touserdata(L, 1));
 	lua_pushlightuserdata(L, (void *)em.typestr);
 	lua_pushlightuserdata(L, (void *)em.fmt);
 	int i;
@@ -686,6 +686,8 @@ linit_desc(lua_State *L) {
 	desc_get_int(L, &d->height, 2, "height");
 	desc_get_boolean(L, &d->enable_clipboard, 2, "enable_clipboard");
 	desc_get_int(L, &d->clipboard_size, 2, "clipboard_size");
+	desc_get_boolean(L, &d->enable_dragndrop, 2, "enable_dragndrop");
+	desc_get_int(L, &d->max_dropped_files, 2, "max_dropped_files");
 	desc_get_string(L, &d->window_title, 2, "window_title");
 
 	return 0;
