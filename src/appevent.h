@@ -18,6 +18,7 @@ static const char SOLUNA_EVENT_WINDOW[] = "window";
 static const char SOLUNA_EVENT_CHAR[] = "char";
 static const char SOLUNA_EVENT_KEY[] = "key";
 static const char SOLUNA_EVENT_CLIPBOARD_PASTED[] = "clipboard_pasted";
+static const char SOLUNA_EVENT_FILES_DROPPED[] = "files_dropped";
 static const char SOLUNA_EVENT_MESSAGE[] = "message";
 
 struct event_message {
@@ -146,8 +147,26 @@ key_message(struct event_message *em, const sapp_event *ev) {
 	}
 }
 
+static const char *
+dropped_files(lua_State *L) {
+	luaL_Buffer b;
+	luaL_buffinit(L, &b);
+	int count = sapp_get_num_dropped_files();
+	for (int i=0;i<count;i++) {
+		const char *path = sapp_get_dropped_file_path(i);
+		if (strchr(path, '|'))
+			luaL_error(L, "Dropped file path contains '|': %s", path);
+		if (i > 0)
+			luaL_addchar(&b, '|');
+		luaL_addstring(&b, path);
+	}
+	luaL_pushresult(&b);
+	// Keep the string on the stack until levent_unpack returns.
+	return lua_tostring(L, -1);
+}
+
 static inline void
-app_event_unpack(struct event_message *em, const sapp_event* ev) {
+app_event_unpack(lua_State *L, struct event_message *em, const sapp_event* ev) {
 	em->typestr = NULL;
 	em->str = NULL;
 	em->p[0] = 0;
@@ -177,6 +196,11 @@ app_event_unpack(struct event_message *em, const sapp_event* ev) {
 	case SAPP_EVENTTYPE_KEY_DOWN:
 	case SAPP_EVENTTYPE_KEY_UP:
 		key_message(em, ev);
+		break;
+	case SAPP_EVENTTYPE_FILES_DROPPED:
+		em->typestr = SOLUNA_EVENT_FILES_DROPPED;
+		em->str = dropped_files(L);
+		em->fmt = "s";
 		break;
 	case SAPP_EVENTTYPE_CLIPBOARD_PASTED:
 		em->typestr = SOLUNA_EVENT_CLIPBOARD_PASTED;
