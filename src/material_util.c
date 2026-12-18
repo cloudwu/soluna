@@ -47,12 +47,21 @@ util_make_pipeline(sg_pipeline_desc *desc, util_shader_desc_func func, const cha
 		fprintf(stderr, "Failed to create shader for %s!\n", what);
 	}
 	desc->shader = shd;
-	// 2d pipeline doesn't need depth
-	desc->depth = (sg_depth_state) {
-		.pixel_format = SG_PIXELFORMAT_NONE,
-		.write_enabled = false,
-		.compare = SG_COMPAREFUNC_ALWAYS,
-	};
+	int uses_depth = (desc->depth.pixel_format != _SG_PIXELFORMAT_DEFAULT && desc->depth.pixel_format != SG_PIXELFORMAT_NONE)
+		|| desc->depth.write_enabled
+		|| (desc->depth.compare != _SG_COMPAREFUNC_DEFAULT && desc->depth.compare != SG_COMPAREFUNC_ALWAYS);
+	if (uses_depth) {
+		if (desc->depth.pixel_format == _SG_PIXELFORMAT_DEFAULT) {
+			desc->depth.pixel_format = SG_PIXELFORMAT_DEPTH;
+		}
+	} else {
+		// 2d pipeline doesn't need depth
+		desc->depth = (sg_depth_state) {
+			.pixel_format = SG_PIXELFORMAT_NONE,
+			.write_enabled = false,
+			.compare = SG_COMPAREFUNC_ALWAYS,
+		};
+	}
 	if (desc->primitive_type == 0) {
 		desc->primitive_type = SG_PRIMITIVETYPE_TRIANGLE_STRIP;
 	}
@@ -74,6 +83,20 @@ util_make_pipeline(sg_pipeline_desc *desc, util_shader_desc_func func, const cha
 		fprintf(stderr, "failed to create pipeline %s\n", what);
 	}
 	return pip;
+}
+
+void
+util_apply_pipeline(lua_State *L, sg_pipeline pip[2], const struct render_target *rt) {
+	int idx = (rt && rt->has_depth) ? 1 : 0;
+	if (pip[idx].id == SG_INVALID_ID) {
+		if (idx == 0 || pip[0].id == SG_INVALID_ID) {
+			luaL_error(L, "Material requires depth attachment");
+		}
+		sg_pipeline_desc desc = sg_query_pipeline_desc(pip[0]);
+		desc.depth.pixel_format = SG_PIXELFORMAT_DEPTH;
+		pip[1] = sg_make_pipeline(&desc);
+	}
+	sg_apply_pipeline(pip[idx]);
 }
 
 void

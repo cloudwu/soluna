@@ -24,9 +24,9 @@ struct inst_object {
 };
 
 struct material_default {
-	sg_pipeline pip;
-	sg_pipeline premultiplied;
-	sg_pipeline noalpha;
+	sg_pipeline pip[2];
+	sg_pipeline premultiplied[2];
+	sg_pipeline noalpha[2];
 	sg_buffer inst;
 	int submit_n;
 	struct transient_buffer *tb;
@@ -91,9 +91,9 @@ lmaterial_default_draw_(lua_State *L, int ex) {
 	struct sprite_rect *r = &m->bank->rect[sprite_index];
 
 	if (r->flags & SPRITE_FLAG_SOLID) {
-		sg_apply_pipeline(m->noalpha);
+		util_apply_pipeline(L, m->noalpha, rt);
 	} else {
-		sg_apply_pipeline((r->flags & SPRITE_FLAG_PREMULTIPLIED) ? m->premultiplied : m->pip);
+		util_apply_pipeline(L, (r->flags & SPRITE_FLAG_PREMULTIPLIED) ? m->premultiplied : m->pip, rt);
 	}
 	sg_apply_uniforms(UB_vs_params, &(sg_range){ &uniform, sizeof(vs_params_t) });
 	
@@ -132,11 +132,12 @@ init_pipeline(struct material_default *p) {
 			[ATTR_texquad_v].format = SG_VERTEXFORMAT_UINT,
         },
 	};
-	p->pip = util_make_pipeline(&desc, texquad_shader_desc, "default-pipeline", 1);
+	p->pip[0] = util_make_pipeline(&desc, texquad_shader_desc, "default-pipeline", 1);
 	desc.colors[0].blend.src_factor_rgb = SG_BLENDFACTOR_ONE;
-	p->premultiplied = sg_make_pipeline(&desc);
+	p->premultiplied[0] = sg_make_pipeline(&desc);
 	desc.colors[0].blend.enabled = false;
-	p->noalpha = util_make_pipeline(&desc, texquad_shader_desc, "default-pipeline-noalpha", 0);
+	p->noalpha[0] = util_make_pipeline(&desc, texquad_shader_desc, "default-pipeline-noalpha", 0);
+	p->pip[1].id = p->premultiplied[1].id = p->noalpha[1].id = SG_INVALID_ID;
 }
 
 static int

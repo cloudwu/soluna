@@ -33,7 +33,7 @@ struct inst_object {
 };
 
 struct material_quad {
-	sg_pipeline pip;
+	sg_pipeline pip[2];
 	sg_buffer inst;
 	int submit_n;
 	struct transient_buffer *tb;
@@ -93,7 +93,7 @@ lmateraial_quad_draw_(lua_State *L, int ex) {
 	struct render_target *rt = (struct render_target *)lua_touserdata(L, 5);
 	memcpy(uniform.framesize, rt->framesize, sizeof(uniform.framesize));
 	
-	sg_apply_pipeline(m->pip);
+	util_apply_pipeline(L, m->pip, rt);
 	sg_apply_uniforms(UB_vs_params, &(sg_range){ &uniform, sizeof(vs_params_t) });
 	if (ex) {
 		sg_apply_bindings(&m->bind->bindings);
@@ -140,7 +140,8 @@ init_pipeline(struct material_quad *p) {
 			[ATTR_colorquad_c].format = SG_VERTEXFORMAT_UBYTE4N,
         },
     };
-	p->pip = util_make_pipeline(&desc, colorquad_shader_desc, "colorquad-pipeline", 1);
+	p->pip[0] = util_make_pipeline(&desc, colorquad_shader_desc, "colorquad-pipeline", 1);
+	p->pip[1].id = SG_INVALID_ID;
 }
 
 static int

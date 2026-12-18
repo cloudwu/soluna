@@ -34,7 +34,7 @@ struct mask {
 };
 
 struct material_mask {
-	sg_pipeline pip;
+	sg_pipeline pip[2];
 	sg_buffer inst;
 	int submit_n;
 	struct transient_buffer *tb;
@@ -101,7 +101,7 @@ lmaterial_mask_draw_(lua_State *L, int ex) {
 	struct render_target *rt = (struct render_target *)lua_touserdata(L, 5);
 	memcpy(uniform.framesize, rt->framesize, sizeof(uniform.framesize));
 
-	sg_apply_pipeline(m->pip);
+	util_apply_pipeline(L, m->pip, rt);
 	sg_apply_uniforms(UB_vs_params, &(sg_range){ &uniform, sizeof(vs_params_t) });
 	
 	if (ex) {
@@ -151,7 +151,8 @@ init_pipeline(struct material_mask *p) {
 			[ATTR_maskquad_v].format = SG_VERTEXFORMAT_UINT,
         },
     };
-	p->pip = util_make_pipeline(&desc, maskquad_shader_desc, "mask-pipeline", 1);
+	p->pip[0] = util_make_pipeline(&desc, maskquad_shader_desc, "mask-pipeline", 1);
+	p->pip[1].id = SG_INVALID_ID;
 }
 
 static int

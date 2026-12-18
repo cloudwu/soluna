@@ -33,8 +33,8 @@ struct material_external {
 	int item_uniform_slot;
 	int texture_view_slot;
 	int submit_n;
-	sg_pipeline pip;
-	sg_pipeline premultiplied;
+	sg_pipeline pip[2];
+	sg_pipeline premultiplied[2];
 	sg_buffer inst;
 	struct transient_buffer *tb;
 	struct render_bindings *bind;
@@ -156,7 +156,7 @@ lmaterial_external_draw_(lua_State *L, int ex) {
 	struct draw_primitive_external *ext = (struct draw_primitive_external *)&prim[1];
 	int premultiplied = ext->sprite >= 0
 		&& (m->bank->rect[ext->sprite].flags & SPRITE_FLAG_PREMULTIPLIED);
-	sg_apply_pipeline(premultiplied ? m->premultiplied : m->pip);
+	util_apply_pipeline(L, premultiplied ? m->premultiplied : m->pip, rt);
 	if (m->uniform_slot >= 0) {
 		float uniform[8] = {
 			rt->framesize[0],
@@ -280,12 +280,15 @@ init_pipeline(lua_State *L, struct material_external *m, int material_index, int
 		label = lua_tostring(L, -1);
 	}
 	lua_pop(L, 1);
-	int blend = optboolean_field(L, material_index, "blend", 1);
-	m->pip = util_make_pipeline(&desc, shader.shader_desc, label != NULL ? label : "external-material-pipeline", blend);
-	m->premultiplied = m->pip;
+	int can_blend = desc.color_count <= 1 && !desc.colors[0].blend.enabled;
+	int blend = optboolean_field(L, material_index, "blend", can_blend) && can_blend;
+	sg_pipeline pip = util_make_pipeline(&desc, shader.shader_desc, label != NULL ? label : "external-material-pipeline", blend);
+	int slot = (desc.depth.pixel_format != SG_PIXELFORMAT_NONE);
+	m->pip[slot] = pip;
+	m->premultiplied[slot] = pip;
 	if (blend) {
 		desc.colors[0].blend.src_factor_rgb = SG_BLENDFACTOR_ONE;
-		m->premultiplied = sg_make_pipeline(&desc);
+		m->premultiplied[slot] = sg_make_pipeline(&desc);
 	}
 }
 

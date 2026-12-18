@@ -7,14 +7,15 @@
 #include "material_util.h"
 
 struct material_blit {
-	sg_pipeline pip;
+	sg_pipeline pip[2];
 	struct render_bindings *bind;
 };
 
 static int
 lmaterial_blit_draw(lua_State *L) {
 	struct material_blit *m = (struct material_blit *)luaL_checkudata(L, 1, "SOLUNA_MATERIAL_BLIT");
-	sg_apply_pipeline(m->pip);
+	struct render_target *rt = (struct render_target *)lua_touserdata(L, 5);
+	util_apply_pipeline(L, m->pip, rt);
 	sg_apply_bindings(&m->bind->bindings);
 	sg_draw(0, 4, 1);
 	return 0;
@@ -25,7 +26,8 @@ init_pipeline(struct material_blit *p) {
 	sg_pipeline_desc desc = {
 		.layout.buffers[0].step_func = SG_VERTEXSTEP_PER_VERTEX,
 	};
-	p->pip = util_make_pipeline(&desc, blit_shader_desc, "blit-pipeline", 0);
+	p->pip[0] = util_make_pipeline(&desc, blit_shader_desc, "blit-pipeline", 0);
+	p->pip[1].id = SG_INVALID_ID;
 }
 
 static int

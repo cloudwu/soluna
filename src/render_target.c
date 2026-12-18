@@ -48,8 +48,9 @@ read_color_action(lua_State *L, int index, sg_pass_action *action, int idx) {
 }
 
 static void
-read_attachments(lua_State *L, sg_attachments *attachments) {
+read_attachments(lua_State *L, struct render_target *p) {
 	luaL_checktype(L, -1, LUA_TTABLE);
+	sg_attachments *attachments = &p->pass.attachments;
 	int i;
 	for (i = 0; i < SG_MAX_COLOR_ATTACHMENTS; i++) {
 		char key[] = { 'c', 'o', 'l', 'o' , 'r' , '0' + i, '\0' };
@@ -66,6 +67,7 @@ read_attachments(lua_State *L, sg_attachments *attachments) {
 		attachments->colors[i] = *color_v;
 		lua_pop(L, 1);
 	}
+	p->color_count = (uint8_t)i;
 
 	if (lua_getfield(L, -1, "depth_stencil") != LUA_TNIL) {
 		luaL_checkudata(L, -1, "SOKOL_VIEW");
@@ -75,6 +77,7 @@ read_attachments(lua_State *L, sg_attachments *attachments) {
 			luaL_error(L, "Invalid depth_stencil view");
 		}
 		attachments->depth_stencil = *ds_v;
+		p->has_depth = 1;
 	}
 	lua_pop(L, 1);
 }
@@ -155,27 +158,30 @@ lpass_new(lua_State *L) {
 	if (lua_getfield(L, 1, "depth") == LUA_TNIL) {
 		action->depth.load_action = SG_LOADACTION_DONTCARE;
 	} else {
-		float depth = luaL_checknumber(L, -1);
+		float depth = (float)luaL_checknumber(L, -1);
 		action->depth.load_action = SG_LOADACTION_CLEAR;
 		action->depth.clear_value = depth;
 	}
 	lua_pop(L, 1);
 	if (lua_getfield(L, 1, "stencil") == LUA_TNIL) {
-		action->depth.load_action = SG_LOADACTION_DONTCARE;
+		action->stencil.load_action = SG_LOADACTION_DONTCARE;
 	} else {
 		int s = luaL_checkinteger(L, -1);
 		if (s < 0 || s > 255)
 			return luaL_error(L, "Invalid stencil %d", s);
-		action->depth.load_action = SG_LOADACTION_CLEAR;
-		action->depth.clear_value = s;
+		action->stencil.load_action = SG_LOADACTION_CLEAR;
+		action->stencil.clear_value = (uint8_t)s;
 	}
 	lua_pop(L, 1);
 	if (lua_getfield(L, 1, "attachment") != LUA_TNIL) {
 		if (p->swapchain) {
 			return luaL_error(L, "swapchain not allows with attachment");
 		}
-		read_attachments(L, &p->pass.attachments);
+		read_attachments(L, p);
 		lua_setiuservalue(L, 2, 1);
+		if (p->has_depth) {
+			action->depth.store_action = SG_STOREACTION_STORE;
+		}
 		lua_getfield(L, 1, "width");
 		int w = luaL_checkinteger(L, -1);
 		lua_pop(L, 1);

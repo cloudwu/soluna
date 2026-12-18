@@ -81,11 +81,8 @@ set_position_homography(const float pos[PQUAD_CORNER_N][2], struct pquad_inst *i
 }
 
 static struct color
-get_color(lua_State *L, int index) {
-	uint32_t color;
+unpack_color(uint32_t color) {
 	struct color c;
-	lua_getfield(L, index, "color");
-	color = (uint32_t)luaL_optinteger(L, -1, 0xffffffff);
 	if (!(color & 0xff000000)) {
 		color |= 0xff000000;
 	}
@@ -93,6 +90,13 @@ get_color(lua_State *L, int index) {
 	c.channel[1] = (color >> 8) & 0xff;
 	c.channel[2] = color & 0xff;
 	c.channel[3] = (color >> 24) & 0xff;
+	return c;
+}
+
+static struct color
+get_color(lua_State *L, int index) {
+	lua_getfield(L, index, "color");
+	struct color c = unpack_color((uint32_t)luaL_optinteger(L, -1, 0xffffffff));
 	lua_pop(L, 1);
 	return c;
 }
@@ -209,6 +213,87 @@ luaopen_ext_material_perspective_quad(lua_State *L) {
 	return 1;
 }
 
+struct mrt_payload {
+	float depth;
+	struct color color;
+	uint32_t pad;
+};
+
+typedef char mrt_payload_size_check[sizeof(struct mrt_payload) == MATERIAL_DATA_SIZE ? 1 : -1];
+
+struct mrt_inst {
+	float position[4];
+	struct color color;
+};
+
+static int mrt_material_id;
+
+static material_error
+submit_depth_mrt(const struct material_item *item, void *out) {
+	struct mrt_payload payload;
+	memcpy(&payload, item->data, sizeof(payload));
+	struct mrt_inst *inst = out;
+	inst->position[0] = item->x;
+	inst->position[1] = item->y;
+	inst->position[2] = (float)item->transform_index;
+	inst->position[3] = payload.depth;
+	inst->color = payload.color;
+	return NULL;
+}
+
+static void
+pipeline_depth_mrt(sg_pipeline_desc *desc) {
+	desc->layout.attrs[ATTR_depth_mrt_position].format = SG_VERTEXFORMAT_FLOAT4;
+	desc->layout.attrs[ATTR_depth_mrt_color].format = SG_VERTEXFORMAT_UBYTE4N;
+	desc->color_count = 2;
+	desc->depth.compare = SG_COMPAREFUNC_GREATER_EQUAL;
+	desc->depth.write_enabled = true;
+}
+
+static int
+lset_mrt_material_id(lua_State *L) {
+	mrt_material_id = (int)luaL_checkinteger(L, 1);
+	return 0;
+}
+
+static int
+lmrt_quad(lua_State *L) {
+	struct mrt_payload payload = {
+		.depth = (float)luaL_checknumber(L, 3),
+		.color = unpack_color((uint32_t)luaL_checkinteger(L, 5)),
+	};
+	struct material_push_item item = {
+		.x = (float)luaL_checknumber(L, 1),
+		.y = (float)luaL_checknumber(L, 2),
+		.scale = (float)luaL_checknumber(L, 4),
+		.sprite = -1,
+		.data = &payload,
+	};
+	return material_push(L, mrt_material_id, &item);
+}
+
+static int
+luaopen_ext_material_depth_mrt(lua_State *L) {
+	luaL_checkversion(L);
+	static const struct material_hook hooks[] = {
+		{ "shader", { .shader = depth_mrt_shader_desc } },
+		{ "pipeline", { .pipeline = pipeline_depth_mrt } },
+		{ "submit", { .submit = submit_depth_mrt } },
+		{ NULL, { NULL } },
+	};
+	luaL_Reg l[] = {
+		{ "set_material_id", lset_mrt_material_id },
+		{ "quad", lmrt_quad },
+		{ NULL, NULL },
+	};
+	luaL_newlib(L, l);
+	lua_pushinteger(L, sizeof(struct mrt_inst));
+	lua_setfield(L, -2, "instance_size");
+	material_push_hooks(L, hooks);
+	lua_setfield(L, -2, "hooks");
+	return 1;
+}
+
 static int
 lhello(lua_State *L) {
 	lua_pushstring(L, "Hello World From Sample");
@@ -232,6 +317,7 @@ extlua_init(lua_State *L) {
 	luaL_Reg l[] = {
 		{ "ext.foobar", luaopen_foobar },
 		{ "ext.material.perspective_quad", luaopen_ext_material_perspective_quad },
+		{ "ext.material.depth_mrt", luaopen_ext_material_depth_mrt },
 		{ NULL, NULL },
 	};
 	luaL_newlib(L, l);

@@ -260,6 +260,9 @@ find_swapchain(lua_State *L, struct drawmgr * d) {
 				// rt ... swapchain ... rt
 				return first_swapchain;
 			}
+			if (pass->pass_n < 0) {
+				break;
+			}
 			i += pass->pass_n + 1;
 		}
 		// render target only
@@ -337,16 +340,14 @@ ldrawmgr_passbegin(lua_State *L) {
 	if (p->frame_count == p->frame->frame_count) {
 		// not the first time in current frame
 		if (!p->swapchain) {
-			int i;
-			int load_action[SG_MAX_COLOR_ATTACHMENTS];
-			for (i = 0; i < SG_MAX_COLOR_ATTACHMENTS; i++) {
-				load_action[i] = p->pass.action.colors[i].load_action;
-				p->pass.action.colors[i].load_action = SG_LOADACTION_LOAD;
+			sg_pass pass = p->pass;
+			for (int i = 0; i < p->color_count; i++) {
+				pass.action.colors[i].load_action = SG_LOADACTION_LOAD;
 			}
-			sg_begin_pass(&p->pass);
-			for (i = 0; i < SG_MAX_COLOR_ATTACHMENTS; i++) {
-				p->pass.action.colors[i].load_action = load_action[i];
+			if (p->has_depth) {
+				pass.action.depth.load_action = SG_LOADACTION_LOAD;
 			}
+			sg_begin_pass(&pass);
 			if (p->clip_n > 0)
 				render_target_scissor(p);
 		}
