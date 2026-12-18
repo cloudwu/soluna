@@ -32,7 +32,7 @@ struct instance {
 };
 
 struct material_shape {
-	sg_pipeline pipeline;
+	sg_pipeline pipeline[2];
 	sg_buffer vertices, instances;
 	struct render_bindings *bind;
 	struct transient_buffer *tb;
@@ -123,7 +123,8 @@ init_buffers(lua_State *L, struct material_shape *m) {
 			[ATTR_shape_coverage] = { .buffer_index = 1, .format = SG_VERTEXFORMAT_FLOAT },
 		},
 	};
-	m->pipeline = util_make_pipeline(&desc, shape_shader_desc, "shape-pipeline", 1);
+	m->pipeline[0] = util_make_pipeline(&desc, shape_shader_desc, "shape-pipeline", 1);
+	m->pipeline[1].id = SG_INVALID_ID;
 }
 
 static int
@@ -214,7 +215,7 @@ ldraw_(lua_State *L, int ex) {
 	vs_params_t vs = {0};
 	memcpy(vs.framesize, rt->framesize, sizeof(vs.framesize));
 	vs.expand = 1.0f / rt->dpi_scale;
-	sg_apply_pipeline(m->pipeline);
+	util_apply_pipeline(L, m->pipeline, rt);
 	sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs));
 	if (ex)
 		sg_apply_bindings(&m->bind->bindings);

@@ -290,31 +290,59 @@ function S.quit()
 	font.shutdown()
 end
 
-local function new_target(id, texid, w, h, color)
-	local img = render.image { width = w, height = h, color_attachment = true }
-	STATE.textures[texid + 1] = img
-	STATE.views[texid + 1] = render.texture_view {
-		width = w,
-		height = h,
-		view = render.view { texture = img },
-	}
-	STATE.pass[id] = STATE.drawmgr:newpass {
-		color0 = color or "clear",
-		attachment = { color0 = render.view { color_attachment = img } },
-		width = w,
-		height = h,
-	}
+local function new_target(id, texid, w, h, colors, desc, color, depth)
+	local att = table.create(0, colors + (depth ~= nil and 1 or 0))
+	local pass = table.create(0, colors + 4)
+	pass.attachment = att
+	pass.width = w
+	pass.height = h
+	for i = 0, colors - 1 do
+		local tid = texid - i
+		local img = render.image { width = w, height = h, color_attachment = true }
+		STATE.textures[tid + 1] = img
+		STATE.views[tid + 1] = create_texture_view(img, w, h)
+		local key = "color" .. i
+		att[key] = render.view { color_attachment = img }
+		if desc then
+			pass[key] = desc[key] or (i == 0 and desc.color) or "clear"
+		else
+			pass[key] = color or "clear"
+		end
+	end
+	if depth ~= nil then
+		local dimg = render.image { width = w, height = h, depth_stencil_attachment = true }
+		att.depth_stencil = render.view { depth_stencil_attachment = dimg }
+		pass.depth = depth
+	end
+	STATE.pass[id] = STATE.drawmgr:newpass(pass)
 end
 
-function S.target(w, h, color, opaque)
+function S.target(arg1, arg2, arg3, arg4)
+	local w, h, opaque, colors, desc, color, depth
+	if type(arg1) == "table" then
+		desc = arg1
+		w = desc.width
+		h = desc.height
+		opaque = desc.opaque
+		colors = desc.colors or 1
+		assert(colors >= 1 and colors <= STATE.max_color_attachments, "Invalid target colors")
+		depth = desc.depth
+		if depth == true then
+			depth = 1.0
+		elseif depth == false then
+			depth = nil
+		end
+	else
+		w, h, color, opaque, colors = arg1, arg2, arg3, arg4, 1
+	end
 	local loader = ltask.uniqueservice "loader"
-	local sprite, texid = ltask.call(loader, "target", w, h, opaque)
+	local sprites, texid = ltask.call(loader, "target", w, h, opaque, colors)
 	STATE.pass_n = STATE.pass_n + 1
 	local id = STATE.pass_n
 	new_targets[#new_targets + 1] = function()
-		new_target(id, texid, w, h, color)
+		new_target(id, texid, w, h, colors, desc, color, depth)
 	end
-	return id, sprite
+	return id, table.unpack(sprites, 1, colors)
 end
 
 function S.load_sprites(name)
@@ -368,6 +396,7 @@ local function render_init(arg)
 	sprite_sampler.label = sprite_sampler.label or "texquad-sampler"
 
 	STATE = {
+		max_color_attachments = render.max_color_attachments(),
 		pass = {
 			-- 1. swapchain pass
 			mgr:newpass { color0 = setting.background, swapchain = true },

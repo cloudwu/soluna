@@ -38,7 +38,7 @@ struct inst_object {
 };
 
 struct material_text {
-	sg_pipeline pip;
+	sg_pipeline pip[2];
 	sg_buffer inst;
 	int submit_n;
 	struct transient_buffer *tb;
@@ -132,7 +132,7 @@ lmateraial_text_draw_(lua_State *L, int ex) {
 	memcpy(uniform.framesize, rt->framesize, sizeof(uniform.framesize));
 
 	int i;
-	sg_apply_pipeline(m->pip);
+	util_apply_pipeline(L, m->pip, rt);
 	
 	int count = -1;
 	uint32_t color = 0;
@@ -176,7 +176,8 @@ init_pipeline(struct material_text *p) {
 			[ATTR_texquad_v].format = SG_VERTEXFORMAT_UINT,
         },
     };
-	p->pip = util_make_pipeline(&desc, texquad_shader_desc, "text-pipeline", 1);
+	p->pip[0] = util_make_pipeline(&desc, texquad_shader_desc, "text-pipeline", 1);
+	p->pip[1].id = SG_INVALID_ID;
 }
 
 static int

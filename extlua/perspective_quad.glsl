@@ -1,8 +1,20 @@
-@vs vs
+@block common_vs
 layout(binding=0) uniform vs_params {
 	vec4 framesize;
 	vec2 texsize;
 };
+
+struct sr_mat {
+	mat2 m;
+};
+
+layout(binding=0) readonly buffer sr_lut {
+	sr_mat sr[];
+};
+@end
+
+@vs vs
+@include_block common_vs
 
 in vec3 pos_h0;
 in vec3 pos_h1;
@@ -16,14 +28,6 @@ in vec4 color;
 out vec3 uvq;
 out vec4 frag_color;
 out flat vec2 tex_scale;
-
-struct sr_mat {
-	mat2 m;
-};
-
-layout(binding=0) readonly buffer sr_lut {
-	sr_mat sr[];
-};
 
 void main() {
 	vec2 corner = vec2(float(gl_VertexIndex & 1), float(gl_VertexIndex >> 1));
@@ -58,4 +62,34 @@ void main() {
 }
 @end
 
+@vs vs_depth_mrt
+@include_block common_vs
+
+in vec4 position;
+in vec4 color;
+out vec4 frag_color;
+out float frag_depth;
+
+void main() {
+	vec2 corner = vec2(float(gl_VertexIndex & 1), float(gl_VertexIndex >> 1)) - 0.5;
+	vec2 pos = position.xy + corner * sr[int(position.z)].m;
+	gl_Position = vec4(pos * framesize.xy + framesize.zw, position.w, 1.0);
+	frag_color = color;
+	frag_depth = position.w;
+}
+@end
+
+@fs fs_depth_mrt
+in vec4 frag_color;
+in float frag_depth;
+layout(location=0) out vec4 out_color;
+layout(location=1) out vec4 out_depth;
+
+void main() {
+	out_color = frag_color;
+	out_depth = vec4(vec3(frag_depth), 1.0);
+}
+@end
+
 @program perspective_quad vs fs
+@program depth_mrt vs_depth_mrt fs_depth_mrt

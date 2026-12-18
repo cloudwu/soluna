@@ -1,0 +1,5 @@
+entry : mrt.lua
+extlua_entry : extlua_init
+extlua_preload : sample
+extlua_material : depth_mrt
+extlua_material_path : mrt/material/?.lua

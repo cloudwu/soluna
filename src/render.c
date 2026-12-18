@@ -4,6 +4,9 @@
 #include <stdint.h>
 
 #include "sokol/sokol_gfx.h"
+#if defined(__EMSCRIPTEN__)
+#include <webgpu/webgpu.h>
+#endif
 #include "texquad.glsl.h"
 #include "srbuffer.h"
 #include "sprite_submit.h"
@@ -346,7 +349,7 @@ limage(lua_State *L) {
 	}
 	lua_pop(L, 1);
 	if (lua_getfield(L, 1, "depth_stencil_attachment") == LUA_TBOOLEAN && lua_toboolean(L, -1)) {
-		img.pixel_format = 0;
+		img.pixel_format = SG_PIXELFORMAT_DEPTH;
 		img.usage.depth_stencil_attachment = 1;
 		img.usage.copy_dst = 0;
 	}
@@ -634,6 +637,26 @@ ltransient_index_buffer(lua_State *L) {
 	return ltransient_buffer_(L, 1);
 }
 
+static int
+lmax_color_attachments(lua_State *L) {
+	int n = sg_query_limits().max_color_attachments;
+#if defined(__EMSCRIPTEN__)
+	WGPUDevice dev = (WGPUDevice)sg_wgpu_device();
+	if (dev != NULL) {
+		WGPULimits lim = {0};
+		wgpuDeviceGetLimits(dev, &lim);
+		if (lim.maxColorAttachmentBytesPerSample > 0) {
+			int by_bytes = (int)(lim.maxColorAttachmentBytesPerSample / 8);
+			if (by_bytes < n) {
+				n = by_bytes;
+			}
+		}
+	}
+#endif
+	lua_pushinteger(L, n);
+	return 1;
+}
+
 int lbindings_new(lua_State *L);
 int lview_new(lua_State *L);
 int ltexture_view_new(lua_State *L);
@@ -649,6 +672,7 @@ luaopen_render(lua_State *L) {
 		{ "draw", ldraw },
 		{ "srbuffer", lsrbuffer },
 		{ "buffer_size", lbuffer_size },
+		{ "max_color_attachments", lmax_color_attachments },
 		{ "bindings", lbindings_new },
 		{ "view", lview_new },
 		{ "transient_buffer", ltransient_buffer },

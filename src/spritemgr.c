@@ -20,7 +20,6 @@ lbank_add(lua_State *L) {
 	if (b->n >= b->cap) {
 		return luaL_error(L, "Too many sprite (%d)", b->n);
 	}
-	struct sprite_rect *r = &b->rect[b->n++];
 	int w = luaL_checkinteger(L, 2);
 	int h = luaL_checkinteger(L, 3);
 	int dx = luaL_optinteger(L, 4, 0);
@@ -30,11 +29,13 @@ lbank_add(lua_State *L) {
 		return luaL_error(L, "Invalid sprite size (%d * %d)", w, h);
 	if (dx < -0x8000 || dx > 0x7fff || dy < -0x8000 || dy > 0x7ffff)
 		return luaL_error(L, "Invalid sprite offset (%d * %d)", dx, dy);
+	int texid = luaL_optinteger(L, 7, INVALID_TEXTUREID);
+	struct sprite_rect *r = &b->rect[b->n++];
 	r->flags = flags;
 	r->u = w;
 	r->v = h;
 	r->off = (dx + 0x8000) << 16 | (dy + 0x8000);
-	r->texid = luaL_optinteger(L, 7, INVALID_TEXTUREID);
+	r->texid = texid;
 	lua_pushinteger(L, b->n);
 	return 1;
 }
@@ -180,6 +181,13 @@ lbank_altas(lua_State *L) {
 }
 
 static int
+lbank_remain(lua_State *L) {
+	struct sprite_bank *b = (struct sprite_bank *)luaL_checkudata(L, 1, "SOLUNA_SPRITEBANK");
+	lua_pushinteger(L, b->cap - b->n);
+	return 1;
+}
+
+static int
 lbank_ptr(lua_State *L) {
 	struct sprite_bank *b = (struct sprite_bank *)luaL_checkudata(L, 1, "SOLUNA_SPRITEBANK");
 	lua_pushlightuserdata(L, b);
@@ -200,6 +208,7 @@ lsprite_newbank(lua_State *L) {
 		luaL_Reg l[] = {
 			{ "__index", NULL },
 			{ "add", lbank_add },
+			{ "remain", lbank_remain },
 			{ "pack", lbank_pack },
 			{ "altas", lbank_altas },
 			{ "ptr", lbank_ptr },
