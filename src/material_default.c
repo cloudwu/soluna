@@ -37,14 +37,12 @@ struct material_default {
 };
 
 static void
-submit(lua_State *L, void *m_, struct draw_primitive *prim, int n) {
+submit(lua_State *L, void *m_, struct draw_primitive *p, int n) {
 	struct material_default *m = (struct material_default *)m_;
 	struct sprite_rect *rect = m->bank->rect;
 	struct inst_object *tmp = TMPBUFFER_PTR(struct inst_object, &m->tmp);
 	int i;
 	for (i=0;i<n;i++) {
-		struct draw_primitive *p = &prim[i];
-		
 		// calc scale/rot index
 		int sr_index = srbuffer_add(m->srbuffer, p->sr);
 		if (sr_index < 0) {
@@ -54,13 +52,17 @@ submit(lua_State *L, void *m_, struct draw_primitive *prim, int n) {
 		tmp[i].x = (float)p->x / 256.0f;
 		tmp[i].y = (float)p->y / 256.0f;
 		tmp[i].sr_index = (float)sr_index;
-		
-		int index = p->sprite - 1;
-		assert(index >= 0);
-		struct sprite_rect *r = &rect[index];
+		int index = p->sprite;
+		if (index <= 0) {
+			   ++p;
+			   struct draw_primitive_external * ext = (struct draw_primitive_external *)p;
+			   index = ext->sprite;
+		}
+		struct sprite_rect *r = &rect[index-1];
 		tmp[i].offset = r->off;
 		tmp[i].u = r->u;
 		tmp[i].v = r->v;
+		++p;
 	}
 	util_transient_buffer_append(L, m->tb, m->inst, tmp, n * sizeof(tmp[0]), m->submit_n * sizeof(tmp[0]));
 	m->submit_n += n;
@@ -87,8 +89,12 @@ lmaterial_default_draw_(lua_State *L, int ex) {
 	struct render_target *rt = (struct render_target *)lua_touserdata(L, 5);
 	memcpy(uniform.framesize, rt->framesize, sizeof(uniform.framesize));
 
-	int sprite_index = prim->sprite - 1;
-	struct sprite_rect *r = &m->bank->rect[sprite_index];
+	int sprite_index = prim->sprite;
+	if (sprite_index <= 0) {
+		struct draw_primitive_external * ext = (struct draw_primitive_external *)(prim+1);
+		sprite_index = ext->sprite;
+	}
+	struct sprite_rect *r = &m->bank->rect[sprite_index-1];
 
 	if (r->flags & SPRITE_FLAG_SOLID) {
 		sg_apply_pipeline(m->noalpha);
