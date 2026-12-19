@@ -112,7 +112,7 @@ end
 ---Soluna 主模块
 ---Soluna root module.
 ---@class soluna
----@field platform "windows"|"macos"|"linux"|"wasm" 当前平台 / Current platform
+---@field platform "windows"|"macos"|"linux"|"wasm"|"android" 当前平台 / Current platform
 ---@field version string 运行时版本字符串 / Runtime version string
 ---@field version_api integer API 版本号 / API version number
 local soluna = {}
@@ -127,6 +127,7 @@ end
 
 ---设置窗口标题
 ---Sets the window title.
+---On Android, sets the Recents label.
 ---@param text string 标题文字 / Window title
 function soluna.set_window_title(text)
 end
@@ -139,6 +140,7 @@ end
 
 ---设置窗口图标
 ---Sets one icon image or an icon image list.
+---On Android, sets the Recents icon.
 ---@param data soluna.IconImage|soluna.IconImage[] 图标数据 / Icon data
 function soluna.set_icon(data)
 end

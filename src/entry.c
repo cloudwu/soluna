@@ -21,9 +21,14 @@
 
 #define SOKOL_WGPU
 
+#elif defined(__ANDROID__)
+
+#define SOKOL_GLES3
+
 #elif defined(__linux__)
 
 #define SOKOL_GLCORE
+#define SOLUNA_DESKTOP_LINUX
 
 #else
 
@@ -54,7 +59,9 @@
 #if defined(_MSC_VER) || defined(__MINGW32__) || defined(__MINGW64__)
 #include "platform/windows/soluna_windows_ime.h"
 #endif
-#if defined(__linux__)
+#if defined(__ANDROID__)
+#include "platform/android/soluna_android.h"
+#elif defined(SOLUNA_DESKTOP_LINUX)
 #include "platform/linux/soluna_linux_ime.h"
 #endif
 #if defined(__EMSCRIPTEN__)
@@ -77,7 +84,11 @@ static void app_event(const sapp_event* ev);
 
 #define PLATFORM "wasm"
 
-#elif defined(__linux__)
+#elif defined(__ANDROID__)
+
+#define PLATFORM "android"
+
+#elif defined(SOLUNA_DESKTOP_LINUX)
 
 #define PLATFORM "linux"
 
@@ -315,7 +326,11 @@ lset_window_title(lua_State *L) {
 	if (CTX == NULL || lua_type(L, 1) != LUA_TSTRING)
 		return 0;
 	const char * text = lua_tostring(L, 1);
+#if defined(__ANDROID__)
+	soluna_android_set_title(text);
+#else
 	sapp_set_window_title(text);
+#endif
 	return 0;
 }
 
@@ -526,7 +541,11 @@ lset_icon(lua_State *L) {
 	}
 
 	if (count > 0) {
+#if defined(__ANDROID__)
+		soluna_android_set_icon(&desc.images[0]);
+#else
 		sapp_set_icon(&desc);
+#endif
 	}
 
 	icon_free_pixels(payloads, count);
@@ -543,7 +562,7 @@ lset_ime_rect(lua_State *L) {
 		soluna_win32_apply_ime_rect();
 #elif defined(__APPLE__)
 		soluna_macos_hide_ime_label();
-#elif defined(__linux__)
+#elif defined(SOLUNA_DESKTOP_LINUX)
 		soluna_linux_on_rect_cleared();
 #elif defined(__EMSCRIPTEN__)
 		soluna_wasm_hide();
@@ -571,7 +590,7 @@ lset_ime_rect(lua_State *L) {
 	soluna_win32_apply_ime_rect();
 #elif defined(__APPLE__)
 	soluna_macos_apply_ime_rect();
-#elif defined(__linux__)
+#elif defined(SOLUNA_DESKTOP_LINUX)
 	soluna_linux_update_spot();
 #elif defined(__EMSCRIPTEN__)
 	soluna_wasm_apply_rect();
@@ -760,6 +779,9 @@ pmain(lua_State *L) {
 	int i;
 	lua_newtable(L);
 	int arg_table = lua_gettop(L);
+#if defined(__ANDROID__)
+	soluna_android_args(L);
+#endif
 	for (i=0;i<n;i++) {
 		const char *k = sargs_key_at(i);
 		const char *v = sargs_value_at(i);
@@ -876,7 +898,7 @@ app_init() {
 #if defined(__APPLE__)
 	soluna_macos_install_ime();
 #endif
-#if defined(__linux__)
+#if defined(SOLUNA_DESKTOP_LINUX)
 	soluna_linux_ensure_im();
 #endif
 #if defined(_MSC_VER) || defined(__MINGW32__) || defined(__MINGW64__)
@@ -948,7 +970,7 @@ app_cleanup() {
 		lua_close(L);
 		CTX->quitL = NULL;
 	}
-#if defined(__linux__)
+#if defined(SOLUNA_DESKTOP_LINUX)
 	soluna_linux_shutdown_ime();
 #endif
 #if defined(__EMSCRIPTEN__)
@@ -971,7 +993,7 @@ app_event(const sapp_event* ev) {
 		return;
 	}
 #endif
-#if defined(__linux__)
+#if defined(SOLUNA_DESKTOP_LINUX)
 	if (soluna_linux_should_skip_event(ev)) {
 		return;
 	}
@@ -986,7 +1008,7 @@ app_event(const sapp_event* ev) {
 		soluna_win32_apply_ime_rect();
 	}
 #endif
-#if defined(__linux__)
+#if defined(SOLUNA_DESKTOP_LINUX)
 	soluna_linux_handle_event(ev);
 #endif
 #if defined(__EMSCRIPTEN__)
