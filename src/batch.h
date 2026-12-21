@@ -4,14 +4,14 @@
 #include <stdint.h>
 
 struct draw_primitive {
+	int32_t material;		// <= 0 :material ; > 0 : default material, (material - 1) is sprite id
 	int32_t x;		// sign bit + 23 + 8   fix number
 	int32_t y;
 	uint32_t sr;	// scale + rot
-	int32_t sprite;		// negative : material 
 };
 
 struct draw_primitive_external {
-	int sprite;
+	int32_t sprite;
 };
 
 struct draw_batch;

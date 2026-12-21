@@ -44,7 +44,7 @@ batch_add_sprite(lua_State *L, struct batch *b) {
 	p->x = 0;
 	p->y = 0;
 	p->sr = 0;
-	p->sprite = id;
+	p->material = id;
 	b->n = n + 1;
 
 	return p;
@@ -69,7 +69,7 @@ batch_add_material(lua_State *L, struct batch *b) {
 	p->x = 0;
 	p->y = 0;
 	p->sr = 0;
-	p->sprite = -matid;
+	p->material = -matid;
 
 	int sz = lua_rawlen(L, 2);
 	if (sz > sizeof(struct draw_primitive))

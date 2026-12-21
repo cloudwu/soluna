@@ -132,7 +132,7 @@ lmaterial_clip_draw(lua_State *L) {
 	int i;
 	for (i=0;i<prim_n;i++) {
 		struct draw_primitive *pos = &prim[i*2];
-		assert(pos->sprite == -material_id);
+		assert(pos->material == -material_id);
 		struct scissor_payload *payload = (struct scissor_payload *)&prim[i*2+1];
 		switch (payload->command) {
 		case SCISSOR_PUSH: {
@@ -197,7 +197,7 @@ push_command(lua_State *L, int command, float w, float h) {
 	}
 	struct scissor_primitive prim;
 	memset(&prim, 0, sizeof(prim));
-	prim.pos.sprite = -material_id;
+	prim.pos.material = -material_id;
 	prim.u.scissor.header.sprite = -1;
 	prim.u.scissor.command = command;
 	prim.u.scissor.w = w;

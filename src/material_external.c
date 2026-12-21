@@ -62,7 +62,7 @@ decode_item(lua_State *L, struct material_external *m, struct draw_primitive *pr
 	struct draw_primitive *pos = &prim[index * 2];
 	struct draw_primitive *payload_prim = pos + 1;
 	struct draw_primitive_external *ext = (struct draw_primitive_external *)payload_prim;
-	if (pos->sprite != -m->material_id) {
+	if (pos->material != -m->material_id) {
 		luaL_error(L, "Invalid material marker");
 	}
 	memset(item, 0, sizeof(*item));

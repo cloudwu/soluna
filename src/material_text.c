@@ -59,7 +59,7 @@ submit(lua_State *L, void *m_, struct draw_primitive *prim, int n) {
 	int count = 0;
 	for (i=0;i<n;i++) {
 		struct draw_primitive *p = &prim[i*2];
-		assert(p->sprite == -material_id);
+		assert(p->material == -material_id);
 		
 		struct text * t = (struct text *)&prim[i*2+1];
 		struct font_glyph g, og;
@@ -902,7 +902,7 @@ ltext_(lua_State *L, struct styles *s, int gen_layout, int external) {
 			prim[n].pos.x = ctx.x * PIXEL_SCALE;
 			prim[n].pos.y = (ctx.y + token.dy) * PIXEL_SCALE;
 			prim[n].pos.sr = 0;
-			prim[n].pos.sprite = -material_id;
+			prim[n].pos.material = -material_id;
 		} else {
 			// assert(pos != NULL)
 			set_position(pos, n, &ctx);

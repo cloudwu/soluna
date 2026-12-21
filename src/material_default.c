@@ -52,7 +52,7 @@ submit(lua_State *L, void *m_, struct draw_primitive *p, int n) {
 		tmp[i].x = (float)p->x / 256.0f;
 		tmp[i].y = (float)p->y / 256.0f;
 		tmp[i].sr_index = (float)sr_index;
-		int index = p->sprite - 1;
+		int index = p->material - 1;
 		if (index < 0) {
 			   ++p;
 			   struct draw_primitive_external * ext = (struct draw_primitive_external *)p;
@@ -89,7 +89,7 @@ lmaterial_default_draw_(lua_State *L, int ex) {
 	struct render_target *rt = (struct render_target *)lua_touserdata(L, 5);
 	memcpy(uniform.framesize, rt->framesize, sizeof(uniform.framesize));
 
-	int sprite_index = prim->sprite - 1;
+	int sprite_index = prim->material - 1;
 	if (sprite_index < 0) {
 		struct draw_primitive_external * ext = (struct draw_primitive_external *)(prim+1);
 		sprite_index = ext->sprite;

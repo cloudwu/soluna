@@ -54,7 +54,7 @@ submit(lua_State *L, void *m_, struct draw_primitive *prim, int n) {
 	int i;
 	for (i=0;i<n;i++) {
 		struct draw_primitive *p = &prim[i*2];
-		assert(p->sprite == -material_id);
+		assert(p->material == -material_id);
 		
 		struct mask * mask = (struct mask *)&prim[i*2+1];
 
@@ -213,7 +213,7 @@ lmask(lua_State *L) {
 	prim.pos.x = 0;
 	prim.pos.y = 0;
 	prim.pos.sr = 0;
-	prim.pos.sprite = -material_id;
+	prim.pos.material = -material_id;
 	prim.u.m.header.sprite = luaL_checkinteger(L, 1) - 1;
 	uint32_t color = luaL_checkinteger(L, 2);
 	if (!(color & 0xff000000))

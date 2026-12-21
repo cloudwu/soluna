@@ -22,7 +22,7 @@ material_push(lua_State *L, int material_id, const struct material_push_item *it
 	memset(stream, 0, sizeof(stream));
 
 	struct draw_primitive_external *ext = (struct draw_primitive_external *)&stream[1];
-	stream[0].sprite = -material_id;
+	stream[0].material = -material_id;
 	sprite_set_xy(&stream[0], item->x, item->y);
 	float scale = item->scale > 0.0f ? item->scale : 1.0f;
 	if (scale != 1.0f || item->rotation != 0.0f) {

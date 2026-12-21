@@ -77,7 +77,7 @@ append_external_material(struct drawmgr * d, struct draw_primitive *base, int n,
 	struct sprite_rect * rect = d->bank->rect;
 
 	for (i=1;i<n;i++) {
-		if (base[i*2].sprite != matid) {
+		if (base[i*2].material != -matid) {
 			break;
 		}
 		struct draw_primitive_external * ext = (struct draw_primitive_external *)&base[i*2+1];
@@ -89,7 +89,7 @@ append_external_material(struct drawmgr * d, struct draw_primitive *base, int n,
 	struct draw_element *e = &d->data[d->n++].element;
 	e->base = base;
 	e->n = i;
-	e->material = -matid;
+	e->material = matid;
 	e->texture = texid;
 	return i;
 }
@@ -101,10 +101,10 @@ append_default_material(struct drawmgr * d, struct draw_primitive *base, int n, 
 	int rect_n = d->bank_n;
 
 	for (i=1;i<n;i++) {
-		int sprite = base[i].sprite;
-		if (sprite <= 0 || sprite > rect_n)
+		int material = base[i].material;
+		if (material <= 0 || material > rect_n)
 			break;
-		--sprite;
+		int sprite = material - 1;
 		if (texid != rect[sprite].texid || flags != rect[sprite].flags)
 			break;
 	}
@@ -124,11 +124,11 @@ append_draw(lua_State *L, struct drawmgr * d, struct draw_primitive *prim, int p
 	struct draw_primitive *end_ptr = &prim[prim_n];
 	for (i=0;i<prim_n;) {
 		struct draw_primitive *p = &prim[i];
-		int index = p->sprite;
+		int material = p->material;
 		if (d->n >= d->cap) {
 			luaL_error(L, "Too many draw");
 		}
-		if (index <= 0) {
+		if (material <= 0) {
 			if (i == prim_n) {
 				luaL_error(L, "Invalid batch stream");
 			}
@@ -140,9 +140,9 @@ append_draw(lua_State *L, struct drawmgr * d, struct draw_primitive *prim, int p
 				texid = rect[sprite].texid;
 				flags = rect[sprite].flags;
 			}
-			i += append_external_material(d, p, (end_ptr - p)/2, index, texid, flags) * 2;
+			i += append_external_material(d, p, (end_ptr - p)/2, -material, texid, flags) * 2;
 		} else {
-			--index;
+			int index = material - 1;
 			if (index >= rect_n)
 				luaL_error(L, "Invalid sprite id %d", index);
 			int texid = rect[index].texid;
