@@ -31,7 +31,7 @@ util_submit_material(lua_State *L, int batch_n, void *mat, util_submit_func subm
 		if (n > batch_n) {
 			submit(L, mat, prim, batch_n);
 			i += batch_n;
-			prim += batch_n;
+			prim += prim->material <= 0 ? batch_n * 2 : batch_n;
 		} else {
 			submit(L, mat, prim, n);
 			i += batch_n;
