@@ -161,13 +161,13 @@ lpass_new(lua_State *L) {
 	}
 	lua_pop(L, 1);
 	if (lua_getfield(L, 1, "stencil") == LUA_TNIL) {
-		action->depth.load_action = SG_LOADACTION_DONTCARE;
+		action->stencil.load_action = SG_LOADACTION_DONTCARE;
 	} else {
 		int s = luaL_checkinteger(L, -1);
 		if (s < 0 || s > 255)
 			return luaL_error(L, "Invalid stencil %d", s);
-		action->depth.load_action = SG_LOADACTION_CLEAR;
-		action->depth.clear_value = s;
+		action->stencil.load_action = SG_LOADACTION_CLEAR;
+		action->stencil.clear_value = s;
 	}
 	lua_pop(L, 1);
 	if (lua_getfield(L, 1, "attachment") != LUA_TNIL) {

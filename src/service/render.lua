@@ -388,7 +388,7 @@ local function render_init(arg)
 	STATE = {
 		pass = {
 			-- 1. swapchain pass
-			mgr:newpass { color0 = setting.background, swapchain = true },
+			mgr:newpass { color0 = setting.background, swapchain = true, depth = setting.depth and 0 or nil },
 		},
 		pass_n = 1,
 		default_sampler = render.sampler(sprite_sampler),
