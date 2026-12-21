@@ -25,7 +25,7 @@ init_pipeline(struct material_blit *p) {
 	sg_pipeline_desc desc = {
 		.layout.buffers[0].step_func = SG_VERTEXSTEP_PER_VERTEX,
 	};
-	p->pip = util_make_pipeline(&desc, blit_shader_desc, "blit-pipeline", 0);
+	p->pip = util_make_pipeline(&desc, blit_shader_desc, "blit-pipeline", MATERIAL_FLAGS_BLIT);
 }
 
 static int

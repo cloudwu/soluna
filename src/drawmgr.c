@@ -9,6 +9,7 @@
 #include "spritemgr.h"
 #include "render_target.h"
 #include "render_batch.h"
+#include "material_util.h"
 
 #define PASS_TAG (-1)
 
@@ -95,6 +96,16 @@ append_external_material(struct drawmgr * d, struct draw_primitive *base, int n,
 }
 
 static int
+append_ctrl(struct drawmgr * d, struct draw_primitive *base) {
+	struct draw_element *e = &d->data[d->n++].element;
+	e->base = base;
+	e->n = 1;
+	e->material = -base->material;
+	e->texture = -1;
+	return 1;
+}
+
+static int
 append_default_material(struct drawmgr * d, struct draw_primitive *base, int n, int texid, int flags) {
 	int i;
 	struct sprite_rect * rect = d->bank->rect;
@@ -129,18 +140,23 @@ append_draw(lua_State *L, struct drawmgr * d, struct draw_primitive *prim, int p
 			luaL_error(L, "Too many draw");
 		}
 		if (material <= 0) {
-			if (i == prim_n) {
-				luaL_error(L, "Invalid batch stream");
+			material = -material;
+			if (material < MATERIAL_BUILDIN) {
+				i += append_ctrl(d, p);
+			} else {
+				if (i == prim_n) {
+					luaL_error(L, "Invalid batch stream");
+				}
+				struct draw_primitive_external * ext = (struct draw_primitive_external *)&prim[i+1];
+				int sprite = ext->sprite;
+				int texid = -1;
+				int flags = 0;
+				if (sprite >= 0) {
+					texid = rect[sprite].texid;
+					flags = rect[sprite].flags;
+				}
+				i += append_external_material(d, p, (end_ptr - p)/2, material, texid, flags) * 2;
 			}
-			struct draw_primitive_external * ext = (struct draw_primitive_external *)&prim[i+1];
-			int sprite = ext->sprite;
-			int texid = -1;
-			int flags = 0;
-			if (sprite >= 0) {
-				texid = rect[sprite].texid;
-				flags = rect[sprite].flags;
-			}
-			i += append_external_material(d, p, (end_ptr - p)/2, -material, texid, flags) * 2;
 		} else {
 			int index = material - 1;
 			if (index >= rect_n)
@@ -334,19 +350,18 @@ get_rt(lua_State *L, int *last) {
 int
 ldrawmgr_passbegin(lua_State *L) {
 	struct render_target * p = get_rt(L, NULL);
+	p->depth = 0;
 	if (p->frame_count == p->frame->frame_count) {
 		// not the first time in current frame
 		if (!p->swapchain) {
 			int i;
-			int load_action[SG_MAX_COLOR_ATTACHMENTS];
 			for (i = 0; i < SG_MAX_COLOR_ATTACHMENTS; i++) {
-				load_action[i] = p->pass.action.colors[i].load_action;
 				p->pass.action.colors[i].load_action = SG_LOADACTION_LOAD;
 			}
-			sg_begin_pass(&p->pass);
-			for (i = 0; i < SG_MAX_COLOR_ATTACHMENTS; i++) {
-				p->pass.action.colors[i].load_action = load_action[i];
+			if (p->flags & MATERIAL_FLAG_DEPTH) {
+				p->pass.action.depth.load_action = SG_LOADACTION_LOAD;
 			}
+			sg_begin_pass(&p->pass);
 			if (p->clip_n > 0)
 				render_target_scissor(p);
 		}
@@ -417,8 +432,11 @@ luaopen_drawmgr(lua_State *L) {
 	luaL_checkversion(L);
 	luaL_Reg l[] = {
 		{ "new", ldrawmgr_new },
+		{ "buildin_material", NULL },
 		{ NULL, NULL },
 	};
 	luaL_newlib(L, l);
+	lua_pushinteger(L, MATERIAL_BUILDIN);
+	lua_setfield(L, -2, "buildin_material");
 	return 1;
 }

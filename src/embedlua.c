@@ -29,6 +29,7 @@
 #include "matclip.lua.h"
 #include "matshape.lua.h"
 #include "matalphatest.lua.h"
+#include "matnodepth.lua.h"
 
 #include "lua.h"
 #include "lauxlib.h"
@@ -108,6 +109,7 @@ luaopen_embedsource(lua_State *L) {
 			REG_MATERIAL(matclip)
 			REG_MATERIAL(matshape)
 			REG_MATERIAL(matalphatest)
+			REG_MATERIAL(matnodepth)
 		lua_setfield(L, -2, "material");
 
 		lua_newtable(L);	// data list

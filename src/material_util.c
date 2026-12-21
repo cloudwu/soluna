@@ -41,18 +41,20 @@ util_submit_material(lua_State *L, int batch_n, void *mat, util_submit_func subm
 }
 
 sg_pipeline
-util_make_pipeline(sg_pipeline_desc *desc, util_shader_desc_func func, const char *what, int blend) {
+util_make_pipeline(sg_pipeline_desc *desc, util_shader_desc_func func, const char *what, int flags) {
 	sg_shader shd = sg_make_shader(func(sg_query_backend()));
 	if (sg_query_shader_state(shd) != SG_RESOURCESTATE_VALID) {
 		fprintf(stderr, "Failed to create shader for %s!\n", what);
 	}
 	desc->shader = shd;
-	// 2d pipeline doesn't need depth
-	desc->depth = (sg_depth_state) {
-		.pixel_format = SG_PIXELFORMAT_NONE,
-		.write_enabled = false,
-		.compare = SG_COMPAREFUNC_ALWAYS,
-	};
+	if (flags & MATERIAL_FLAG_DEPTH) {
+		desc->depth.write_enabled = true;
+		desc->depth.compare = SG_COMPAREFUNC_GREATER_EQUAL;
+	} else {
+		// turn off depth
+		desc->depth.write_enabled = false;
+		desc->depth.compare = SG_COMPAREFUNC_ALWAYS;
+	}
 	if (desc->primitive_type == 0) {
 		desc->primitive_type = SG_PRIMITIVETYPE_TRIANGLE_STRIP;
 	}
@@ -60,7 +62,7 @@ util_make_pipeline(sg_pipeline_desc *desc, util_shader_desc_func func, const cha
 	if (desc->layout.buffers[0].step_func == 0) {
 		desc->layout.buffers[0].step_func = SG_VERTEXSTEP_PER_INSTANCE;
 	}
-	if (blend) {
+	if (!(flags & MATERIAL_FLAG_ALPHATEST)) {
 		desc->colors[0].blend = (sg_blend_state) {
 			.enabled = true,
 			.src_factor_rgb = SG_BLENDFACTOR_SRC_ALPHA,

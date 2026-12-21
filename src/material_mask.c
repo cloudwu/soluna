@@ -151,7 +151,7 @@ init_pipeline(struct material_mask *p) {
 			[ATTR_maskquad_v].format = SG_VERTEXFORMAT_UINT,
         },
     };
-	p->pip = util_make_pipeline(&desc, maskquad_shader_desc, "mask-pipeline", 1);
+	p->pip = util_make_pipeline(&desc, maskquad_shader_desc, "mask-pipeline", MATERIAL_FLAGS_BLEND);
 }
 
 static int

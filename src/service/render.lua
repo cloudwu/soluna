@@ -37,18 +37,34 @@ local function create_materials(ctx)
 		}
 		local material = assert(chunk(mctx), chunkname .. " : no material returned")
 		materials[id] = material
-		ids[material.name] = id
+		if material.name then
+			ids[material.name] = id
+		end
 	end
 
 	local MATERIAL_EXTLUA_BASE <const> = 256
+	local MATERIAL_BUILDIN_BASE = assert(drawmgr.buildin_material)
+
+	do -- buildin batch ctrls
+		for id, ctrl in pairs(render.batch_controls()) do
+			assert(id >= 1 and id < MATERIAL_BUILDIN_BASE)
+			materials[id] = { cobj = ctrl }
+		end
+	end
+
+	MATERIAL_BUILDIN_BASE = MATERIAL_BUILDIN_BASE - 2
+
 	do
-		local next_id = 0
-		for _, name in ipairs(embedsource.material) do
-			local id = next_id
-			assert(id < MATERIAL_EXTLUA_BASE)
-			next_id = id + 1
+		for id, name in ipairs(embedsource.material) do
+			local matid
+			if id == 1 then
+				matid = 0
+			else
+				matid = MATERIAL_BUILDIN_BASE + id
+			end
+			assert(matid < MATERIAL_EXTLUA_BASE)
 			local loader = assert(embedsource.material[name])
-			load_material(loader(), "@src/material/" .. name .. ".lua", id)
+			load_material(loader(), "@src/material/" .. name .. ".lua", matid)
 		end
 	end
 	if setting.extlua_material then

@@ -12,6 +12,7 @@ service_path : "./?.lua"
 width : 1024
 height : 768
 high_dpi : false
+depth : false
 window_title : soluna
 background : 0x4080c0
 tmpbuffer_size : 0x20000

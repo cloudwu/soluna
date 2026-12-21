@@ -8,6 +8,7 @@ struct render_frame {
 };
 
 #define RENDER_CLIP_MAX 64
+#define RENDER_TARGET_FLAG_DEPTH 1
 
 struct render_clip {
 	int x;
@@ -27,7 +28,9 @@ struct render_target {
 	float inv_width;
 	float inv_height;
 	float framesize[4];
+	float depth;
 	int clip_n;
+	int flags;
 	struct render_clip clip[RENDER_CLIP_MAX];
 };
 

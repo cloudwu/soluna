@@ -4,6 +4,18 @@
 
 #include "sprite_submit.h"
 #include "render_batch.h"
+#include "render_target.h"
+
+#define BATCH_CTRL_DEPTH 1
+
+struct depth_payload {
+	struct draw_primitive_ctrl header;
+	float depth;
+};
+
+typedef char depth_payload_size_check[
+	(sizeof(struct depth_payload) <= sizeof(struct draw_primitive)) ? 1 : -1
+];
 
 static int
 lbatch_reset(lua_State *L) {
@@ -289,6 +301,48 @@ lbatch_pass(lua_State *L) {
 	return 0;
 }
 
+static int
+lctrl_noop(lua_State *L) {
+	return 0;
+}
+
+static int
+lctrl_depth_draw(lua_State *L) {
+	struct depth_payload *prim = (struct depth_payload *)lua_touserdata(L, 2);
+	struct render_target *rt = (struct render_target *)lua_touserdata(L, 5);
+	rt->depth = prim->depth;
+	return 0;
+}
+
+int
+lrender_batch_controls(lua_State *L) {
+	lua_newtable(L);
+	luaL_Reg depth[] = {
+		{ "reset", lctrl_noop },
+		{ "submit", lctrl_noop },
+		{ "draw", lctrl_depth_draw },
+		{ NULL, NULL },
+	};
+	luaL_newlib(L, depth);
+	lua_rawseti(L, -2, BATCH_CTRL_DEPTH);
+	return 1;
+}
+
+static int
+lbatch_depth(lua_State *L) {
+	struct render_command_buffer *cb = luaL_checkudata(L, 1, "SOLUNA_BATCH");
+	struct batch *b = &cb->b;
+	lua_Number d = luaL_optnumber(L, 2, 0.0);
+	struct draw_primitive *p = (struct draw_primitive *)batch_reserve(b->b, b->n + 1);
+	if (p == NULL)
+		return luaL_error(L, "out of memory, n = %d", b->n);
+	struct depth_payload * dp = (struct depth_payload *)(p + b->n);
+	dp->header.material = -BATCH_CTRL_DEPTH;
+	dp->depth = (float)d;
+	++b->n;
+	return 0;
+}
+
 int
 lrender_batch(lua_State *L) {
 	int size = luaL_checkinteger(L, 1);
@@ -315,6 +369,7 @@ lrender_batch(lua_State *L) {
 			{ "release", lbatch_release },
 			{ "layer", lbatch_layer },
 			{ "point", lbatch_point },
+			{ "depth", lbatch_depth },
 			{ NULL, NULL },
 		};
 		luaL_setfuncs(L, l, 0);

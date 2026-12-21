@@ -176,7 +176,7 @@ init_pipeline(struct material_text *p) {
 			[ATTR_texquad_v].format = SG_VERTEXFORMAT_UINT,
         },
     };
-	p->pip = util_make_pipeline(&desc, texquad_shader_desc, "text-pipeline", 1);
+	p->pip = util_make_pipeline(&desc, texquad_shader_desc, "text-pipeline", MATERIAL_FLAGS_BLEND);
 }
 
 static int

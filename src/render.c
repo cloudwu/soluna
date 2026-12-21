@@ -638,6 +638,7 @@ int lbindings_new(lua_State *L);
 int lview_new(lua_State *L);
 int ltexture_view_new(lua_State *L);
 int lrender_batch(lua_State *L);
+int lrender_batch_controls(lua_State *L);
 
 int
 luaopen_render(lua_State *L) {
@@ -655,6 +656,7 @@ luaopen_render(lua_State *L) {
 		{ "transient_index_buffer", ltransient_index_buffer },
 		{ "texture_view", ltexture_view_new },
 		{ "batch", lrender_batch },
+		{ "batch_controls", lrender_batch_controls },
 		{ NULL, NULL },
 	};
 	luaL_newlib(L, l);

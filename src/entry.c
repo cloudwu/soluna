@@ -689,7 +689,11 @@ linit_desc(lua_State *L) {
 	desc_get_boolean(L, &d->enable_dragndrop, 2, "enable_dragndrop");
 	desc_get_int(L, &d->max_dropped_files, 2, "max_dropped_files");
 	desc_get_string(L, &d->window_title, 2, "window_title");
-
+	bool enable_depth;
+	desc_get_boolean(L, &enable_depth, 2, "depth");
+	if (enable_depth) {
+		d->depth_format = SAPP_PIXELFORMAT_DEPTH;
+	}
 	return 0;
 }
 

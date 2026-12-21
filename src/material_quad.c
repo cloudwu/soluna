@@ -140,7 +140,7 @@ init_pipeline(struct material_quad *p) {
 			[ATTR_colorquad_c].format = SG_VERTEXFORMAT_UBYTE4N,
         },
     };
-	p->pip = util_make_pipeline(&desc, colorquad_shader_desc, "colorquad-pipeline", 1);
+	p->pip = util_make_pipeline(&desc, colorquad_shader_desc, "colorquad-pipeline", MATERIAL_FLAGS_BLEND);
 }
 
 static int

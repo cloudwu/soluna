@@ -1,0 +1,3 @@
+# test depth
+depth : true
+entry : depth.lua

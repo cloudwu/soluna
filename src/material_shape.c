@@ -123,7 +123,7 @@ init_buffers(lua_State *L, struct material_shape *m) {
 			[ATTR_shape_coverage] = { .buffer_index = 1, .format = SG_VERTEXFORMAT_FLOAT },
 		},
 	};
-	m->pipeline = util_make_pipeline(&desc, shape_shader_desc, "shape-pipeline", 1);
+	m->pipeline = util_make_pipeline(&desc, shape_shader_desc, "shape-pipeline", MATERIAL_FLAGS_BLEND);
 }
 
 static int

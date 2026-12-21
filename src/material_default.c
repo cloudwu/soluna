@@ -15,8 +15,6 @@
 #include "transient.h"
 #include "render_target.h"
 
-#define MATERIAL_FLAG_ALPHATEST 1
-
 struct inst_object {
 	float x, y;
 	float sr_index;
@@ -91,6 +89,7 @@ lmaterial_default_draw_(lua_State *L, int ex) {
 	uniform.texsize[1] = tv->inv_height;
 	struct render_target *rt = (struct render_target *)lua_touserdata(L, 5);
 	memcpy(uniform.framesize, rt->framesize, sizeof(uniform.framesize));
+	uniform.depth = rt->depth;
 
 	int sprite_index = prim->material - 1;
 	if (sprite_index < 0) {
@@ -141,16 +140,24 @@ init_pipeline(struct material_default *p) {
 			[ATTR_texquad_v].format = SG_VERTEXFORMAT_UINT,
         },
 	};
-	if (p->flags & MATERIAL_FLAG_ALPHATEST) {
-		p->pip = util_make_pipeline(&desc, texquad_alphatest_shader_desc, "default-pipeline-alphatest", 0);
-		p->premultiplied = p->pip;
-		p->noalpha = util_make_pipeline(&desc, texquad_shader_desc, "default-pipeline-noalpha", 0);
+	util_shader_desc_func default_shader;
+	if (p->flags & MATERIAL_FLAG_DEPTH) {
+		desc.depth.write_enabled = true;
+		desc.depth.compare = SG_COMPAREFUNC_GREATER_EQUAL;
+		default_shader = texquad_alphatest_shader_desc;
 	} else {
-		p->pip = util_make_pipeline(&desc, texquad_shader_desc, "default-pipeline", 1);
+		default_shader = texquad_shader_desc;
+	}
+	if (p->flags & MATERIAL_FLAG_ALPHATEST) {
+		p->pip = util_make_pipeline(&desc, default_shader, "default-pipeline-alphatest", p->flags);
+		p->premultiplied = p->pip;
+		p->noalpha = util_make_pipeline(&desc, texquad_shader_desc, "default-pipeline-noalpha", p->flags);
+	} else {
+		p->pip = util_make_pipeline(&desc, default_shader, "default-pipeline", p->flags);
 		desc.colors[0].blend.src_factor_rgb = SG_BLENDFACTOR_ONE;
 		p->premultiplied = sg_make_pipeline(&desc);
 		desc.colors[0].blend.enabled = false;
-		p->noalpha = util_make_pipeline(&desc, texquad_shader_desc, "default-pipeline-noalpha", 0);
+		p->noalpha = util_make_pipeline(&desc, texquad_shader_desc, "default-pipeline-noalpha", p->flags | MATERIAL_FLAG_ALPHATEST);
 	}
 }
 
@@ -178,7 +185,8 @@ read_optional(lua_State *L, const char *key, uint32_t mask) {
 
 static int
 read_flags(lua_State *L) {
-	return read_optional(L, "alphatest", MATERIAL_FLAG_ALPHATEST);
+	return read_optional(L, "alphatest", MATERIAL_FLAG_ALPHATEST) |
+		read_optional(L, "depth", MATERIAL_FLAG_DEPTH);
 }
 
 static int
