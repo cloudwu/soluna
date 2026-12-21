@@ -49,11 +49,9 @@ util_make_pipeline(sg_pipeline_desc *desc, util_shader_desc_func func, const cha
 	desc->shader = shd;
 	if (flags & MATERIAL_FLAG_DEPTH) {
 		desc->depth.write_enabled = true;
-		desc->depth.compare = SG_COMPAREFUNC_GREATER_EQUAL;
-	} else {
-		// turn off depth
-		desc->depth.write_enabled = false;
-		desc->depth.compare = SG_COMPAREFUNC_ALWAYS;
+		if (desc->depth.compare == _SG_COMPAREFUNC_DEFAULT) {
+			desc->depth.compare = SG_COMPAREFUNC_GREATER_EQUAL;
+		}
 	}
 	if (desc->primitive_type == 0) {
 		desc->primitive_type = SG_PRIMITIVETYPE_TRIANGLE_STRIP;

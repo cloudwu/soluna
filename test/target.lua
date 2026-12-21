@@ -27,8 +27,8 @@ local rects = soluna.load_sprites {
 	},
 }
 
-local scene_pass, scene = soluna.target(480, 360, 0x203040, true)
-local small_pass, small = soluna.target(160, 120)
+local scene_pass, scene = soluna.target { width = 480, height = 360, color0 = 0x203040, opaque = true }
+local small_pass, small = soluna.target { width = 160, height = 120 }
 
 local args = ...
 local batch = args.batch

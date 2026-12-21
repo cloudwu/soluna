@@ -171,18 +171,34 @@ end
 function soluna.preload(sprites)
 end
 
----创建渲染目标，返回它的渲染通道和用于绘制其内容的 sprite。
----渲染目标在每帧首次进入时清屏，纹理以预乘 alpha 存储颜色。
----Creates a render target and returns its render pass and a sprite for drawing
----its contents. The target is cleared the first time it is entered in a frame,
----and its texture stores colors in premultiplied alpha.
----@param w integer 宽度 / Width
----@param h integer 高度 / Height
----@param color? integer 清屏颜色，默认为透明 / Clear color; defaults to transparent
----@param opaque? boolean 是否禁用该 sprite 在默认材质下的 alpha 混合，默认为 false / Whether to disable alpha blending for this sprite with the default material; defaults to false.
+---@alias soluna.TargetLoadAction "clear"|"load"|"dontcare"
+
+---@class soluna.TargetDesc
+---@field width integer 宽度 / Width
+---@field height integer 高度 / Height
+---@field colors? integer 颜色输出数量，默认 1，上限受设备最大颜色附件数限制 / Number of color outputs, default 1, up to device color attachment limit
+---@field color0? integer|soluna.TargetLoadAction 槽 0 清屏色或加载动作（按 color0..colorN 对应各槽），默认透明 / Slot 0 clear color or load action (color0..colorN per slot), default transparent
+---@field color1? integer|soluna.TargetLoadAction 槽 1 清屏色或加载动作 / Slot 1 clear color or load action
+---@field color2? integer|soluna.TargetLoadAction 槽 2 清屏色或加载动作 / Slot 2 clear color or load action
+---@field color3? integer|soluna.TargetLoadAction 槽 3 清屏色或加载动作 / Slot 3 clear color or load action
+---@field color4? integer|soluna.TargetLoadAction 槽 4 清屏色或加载动作 / Slot 4 clear color or load action
+---@field color5? integer|soluna.TargetLoadAction 槽 5 清屏色或加载动作 / Slot 5 clear color or load action
+---@field color6? integer|soluna.TargetLoadAction 槽 6 清屏色或加载动作 / Slot 6 clear color or load action
+---@field color7? integer|soluna.TargetLoadAction 槽 7 清屏色或加载动作 / Slot 7 clear color or load action
+---@field depth? number 深度清除值，默认 0；需要开启 `depth` 设置 / Depth clear value, default 0; requires `depth` in settings
+---@field opaque? boolean 是否禁用返回 sprite 在默认材质下的 alpha 混合，默认 false / Disable alpha blending for returned sprites with the default material, default false
+
+---按名称映射的材质高位掩码表，与 sprite id 按位或使用（`sprite | soluna.material.<name>`）。
+---Material bit-mask table indexed by name, combined with sprite ids via bitwise OR (`sprite | soluna.material.<name>`).
+---@type table<string, integer>
+soluna.material = {}
+
+---创建渲染目标，返回它的渲染通道和各颜色槽对应的 sprite。
+---Creates a render target and returns its render pass and one sprite per color slot.
+---@param desc soluna.TargetDesc
 ---@return integer pass 用于 `batch:pass` / For `batch:pass`
----@return integer sprite
-function soluna.target(w, h, color, opaque)
+---@return integer ... 每个颜色槽一个 sprite / One sprite per color slot
+function soluna.target(desc)
 end
 
 ---加载音频定义 bundle
