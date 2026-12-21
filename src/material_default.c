@@ -52,13 +52,13 @@ submit(lua_State *L, void *m_, struct draw_primitive *p, int n) {
 		tmp[i].x = (float)p->x / 256.0f;
 		tmp[i].y = (float)p->y / 256.0f;
 		tmp[i].sr_index = (float)sr_index;
-		int index = p->sprite;
-		if (index <= 0) {
+		int index = p->sprite - 1;
+		if (index < 0) {
 			   ++p;
 			   struct draw_primitive_external * ext = (struct draw_primitive_external *)p;
 			   index = ext->sprite;
 		}
-		struct sprite_rect *r = &rect[index-1];
+		struct sprite_rect *r = &rect[index];
 		tmp[i].offset = r->off;
 		tmp[i].u = r->u;
 		tmp[i].v = r->v;
@@ -89,12 +89,12 @@ lmaterial_default_draw_(lua_State *L, int ex) {
 	struct render_target *rt = (struct render_target *)lua_touserdata(L, 5);
 	memcpy(uniform.framesize, rt->framesize, sizeof(uniform.framesize));
 
-	int sprite_index = prim->sprite;
-	if (sprite_index <= 0) {
+	int sprite_index = prim->sprite - 1;
+	if (sprite_index < 0) {
 		struct draw_primitive_external * ext = (struct draw_primitive_external *)(prim+1);
 		sprite_index = ext->sprite;
 	}
-	struct sprite_rect *r = &m->bank->rect[sprite_index-1];
+	struct sprite_rect *r = &m->bank->rect[sprite_index];
 
 	if (r->flags & SPRITE_FLAG_SOLID) {
 		sg_apply_pipeline(m->noalpha);
