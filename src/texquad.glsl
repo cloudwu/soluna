@@ -1,4 +1,5 @@
 @vs vs
+@glsl_options fixup_clipspace
 layout(binding=0) uniform vs_params {
 	vec4 framesize;
 	vec2 texsize;
