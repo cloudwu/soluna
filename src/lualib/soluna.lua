@@ -2,7 +2,7 @@ local ltask = require "ltask"
 local app = require "soluna.app"
 local mqueue = require "ltask.mqueue"
 
-global require, error, string, assert, package, setmetatable, tostring
+global require, error, string, assert, package, setmetatable, tostring, pairs
 
 local soluna = {
 	platform = app.platform
@@ -79,6 +79,29 @@ function soluna.load_sprites(filename)
 	local sprites = ltask.call(render, "load_sprites", filename)
 	return sprites
 end
+
+local init_materials = {}
+
+local function query_materials(self)
+	setmetatable(self, nil)
+	local render = ltask.uniqueservice "render"
+	local ids = ltask.call(render, "materials")
+	for k,v in pairs(ids) do
+		self[k] = v << 32
+	end
+end
+
+function init_materials:__index(k)
+	query_materials(self)
+	return self[k]
+end
+
+function init_materials:__pairs()
+	query_materials(self)
+	return pairs(self)
+end
+
+soluna.material = setmetatable({}, init_materials)
 
 function soluna.load_shapes(geos)
 	local render = ltask.uniqueservice "render"

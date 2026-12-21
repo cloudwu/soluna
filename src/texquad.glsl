@@ -44,4 +44,19 @@ void main() {
 }
 @end
 
+@fs fs_alphatest
+layout(binding=1) uniform texture2D tex;
+layout(binding=0) uniform sampler smp;
+
+in vec2 uv;
+out vec4 frag_color;
+
+void main() {
+	frag_color = texture(sampler2D(tex,smp), uv);
+	if (frag_color.a < 0.01)
+		discard;
+}
+@end
+
 @program texquad vs fs
+@program texquad_alphatest vs fs_alphatest

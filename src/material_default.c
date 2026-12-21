@@ -15,6 +15,8 @@
 #include "transient.h"
 #include "render_target.h"
 
+#define MATERIAL_FLAG_ALPHATEST 1
+
 struct inst_object {
 	float x, y;
 	float sr_index;
@@ -28,6 +30,7 @@ struct material_default {
 	sg_pipeline premultiplied;
 	sg_pipeline noalpha;
 	sg_buffer inst;
+	uint32_t flags;
 	int submit_n;
 	struct transient_buffer *tb;
 	struct render_bindings *bind;
@@ -138,11 +141,17 @@ init_pipeline(struct material_default *p) {
 			[ATTR_texquad_v].format = SG_VERTEXFORMAT_UINT,
         },
 	};
-	p->pip = util_make_pipeline(&desc, texquad_shader_desc, "default-pipeline", 1);
-	desc.colors[0].blend.src_factor_rgb = SG_BLENDFACTOR_ONE;
-	p->premultiplied = sg_make_pipeline(&desc);
-	desc.colors[0].blend.enabled = false;
-	p->noalpha = util_make_pipeline(&desc, texquad_shader_desc, "default-pipeline-noalpha", 0);
+	if (p->flags & MATERIAL_FLAG_ALPHATEST) {
+		p->pip = util_make_pipeline(&desc, texquad_alphatest_shader_desc, "default-pipeline-alphatest", 0);
+		p->premultiplied = p->pip;
+		p->noalpha = util_make_pipeline(&desc, texquad_shader_desc, "default-pipeline-noalpha", 0);
+	} else {
+		p->pip = util_make_pipeline(&desc, texquad_shader_desc, "default-pipeline", 1);
+		desc.colors[0].blend.src_factor_rgb = SG_BLENDFACTOR_ONE;
+		p->premultiplied = sg_make_pipeline(&desc);
+		desc.colors[0].blend.enabled = false;
+		p->noalpha = util_make_pipeline(&desc, texquad_shader_desc, "default-pipeline-noalpha", 0);
+	}
 }
 
 static int
@@ -154,10 +163,30 @@ lmaterial_default_reset(lua_State *L) {
 }
 
 static int
+read_optional(lua_State *L, const char *key, uint32_t mask) {
+	if (lua_getfield(L, 1, key) == LUA_TNIL) {
+		lua_pop(L, 1);
+		return 0;
+	}
+	if (lua_type(L, -1) != LUA_TBOOLEAN) {
+		return luaL_error(L, ".%s should be a boolean, it's a %s", key, lua_typename(L, lua_type(L, -1)));
+	}
+	int b = lua_toboolean(L, -1);
+	lua_pop(L, 1);
+	return b ? mask : 0;
+}
+
+static int
+read_flags(lua_State *L) {
+	return read_optional(L, "alphatest", MATERIAL_FLAG_ALPHATEST);
+}
+
+static int
 lnew_material_default(lua_State *L) {
 	luaL_checktype(L, 1, LUA_TTABLE);
 	struct material_default *m = (struct material_default *)lua_newuserdatauv(L, sizeof(*m), 4);
 	m->submit_n = 0;
+	m->flags = read_flags(L);
 	init_pipeline(m);
 	util_ref_object(L, &m->inst, 1, "inst_buffer", "SOKOL_BUFFER", 0);
 	util_ref_object(L, &m->bind, 2, "bindings", "SOKOL_BINDINGS", 1);
@@ -169,7 +198,7 @@ lnew_material_default(lua_State *L) {
 	}
 	m->bank = lua_touserdata(L, -1);
 	lua_pop(L, 1);
-	
+
 	if (luaL_newmetatable(L, "SOLUNA_MATERIAL_DEFAULT")) {
 		luaL_Reg l[] = {
 			{ "__index", NULL },

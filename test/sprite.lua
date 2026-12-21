@@ -49,6 +49,8 @@ function callback.frame(count)
 	batch:layer()
 	rot = rot + delta
 	batch:add(sprites.avatar, args.width / 2, args.height/2)
+	-- turn off alpha blend
+	batch:add(sprites.avatar | soluna.material.alphatest, args.width / 2 + 100, args.height/2)
 end
 
 return callback

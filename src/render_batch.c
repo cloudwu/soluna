@@ -31,22 +31,31 @@ lbatch_release(lua_State *L) {
 static struct draw_primitive *
 batch_add_sprite(lua_State *L, struct batch *b) {
 	int n = b->n;
-	struct draw_primitive * p = batch_reserve(b->b, n + 1);
+	struct draw_primitive * p = batch_reserve(b->b, n + 2);
 	if (p == NULL)
 		luaL_error(L, "batch_add_sprite : Out of memory, n = %d", n);
 	
 	p += n;
 	
-	int id = luaL_checkinteger(L, 2);
+	lua_Integer id = luaL_checkinteger(L, 2);
 	if (id <= 0)
 		luaL_error(L, "Invalid sprite id %d", id);
-
 	p->x = 0;
 	p->y = 0;
 	p->sr = 0;
-	p->material = id;
-	b->n = n + 1;
-
+	if (id > 0xffffffff) {
+		int matid = id >> 32;
+		p->material = -matid;
+		struct draw_primitive_external *ext = (struct draw_primitive_external *)(p+1);
+		uint32_t sprite = id & 0xffffffff;
+		if (sprite == 0)
+			luaL_error(L, "Invalid sprite id (%d:0)", matid);
+		ext->sprite = sprite - 1;
+		b->n = n + 2;
+	} else {
+		p->material = id;
+		b->n = n + 1;
+	}
 	return p;
 }
 

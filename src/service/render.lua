@@ -21,6 +21,7 @@ end
 
 local function create_materials(ctx)
 	local materials = {}
+	local ids = {}
 	local function load_material(source, chunkname, id)
 		local chunk = assert(load(source, chunkname))
 		local mctx = {
@@ -36,6 +37,7 @@ local function create_materials(ctx)
 		}
 		local material = assert(chunk(mctx), chunkname .. " : no material returned")
 		materials[id] = material
+		ids[material.name] = id
 	end
 
 	local MATERIAL_EXTLUA_BASE <const> = 256
@@ -63,7 +65,7 @@ local function create_materials(ctx)
 			load_material(file.load(fullname), "@" .. fullname, id)
 		end
 	end
-	return materials
+	return materials, ids
 end
 
 do
@@ -383,7 +385,7 @@ local function render_init(arg)
 	STATE.srbuffer_mem = render.srbuffer(setting.srbuffer_size)
 
 	STATE.transient_buffer = render.transient_buffer(setting.transient_buffer, setting.tmpbuffer_size)
-	STATE.materials = create_materials {
+	STATE.materials, STATE.materials_id = create_materials {
 		state = STATE,
 		arg = arg,
 		settings = setting,
@@ -404,6 +406,10 @@ local function render_init(arg)
 			views[v.cobj] = create_texture_view (font_texture, font.texture_size, font.texture_size)
 		end
 	end
+end
+
+function S.materials()
+	return STATE.materials_id
 end
 
 function S.init(arg)

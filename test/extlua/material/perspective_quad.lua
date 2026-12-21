@@ -18,6 +18,7 @@ bindings:view(0, ctx.views.storage)
 bindings:sampler(0, ctx.default_sampler)
 
 return {
+	name = "perspective",
 	cobj = matext.new {
 		id = ctx.id,
 		instance_size = pqmat.instance_size,
