@@ -5,7 +5,7 @@ local embedsource = require "soluna.embedsource"
 local drawmgr = require "soluna.drawmgr"
 local file = require "soluna.file"
 
-global require, assert, pairs, pcall, ipairs, print, load, type, tostring, print_r, table, setmetatable
+global require, assert, pairs, pcall, ipairs, print, load, type, tostring, print_r, table, math, setmetatable
 
 local setting = require "soluna".settings()
 local STATE
@@ -308,31 +308,44 @@ function S.quit()
 	font.shutdown()
 end
 
-local function new_target(id, texid, w, h, color)
-	local img = render.image { width = w, height = h, color_attachment = true }
-	STATE.textures[texid + 1] = img
-	STATE.views[texid + 1] = render.texture_view {
-		width = w,
-		height = h,
-		view = render.view { texture = img },
-	}
-	STATE.pass[id] = STATE.drawmgr:newpass {
-		color0 = color or "clear",
-		attachment = { color0 = render.view { color_attachment = img } },
+local function new_target(id, texid, desc, colors)
+	local w, h = desc.width, desc.height
+	local att = {}
+	local pass = {
+		attachment = att,
 		width = w,
 		height = h,
 	}
+	for i = 0, colors - 1 do
+		local tid = texid - i
+		local img = render.image { width = w, height = h, color_attachment = true }
+		STATE.textures[tid + 1] = img
+		STATE.views[tid + 1] = create_texture_view(img, w, h)
+		local key = "color" .. i
+		att[key] = render.view { color_attachment = img }
+		pass[key] = desc[key] or "clear"
+	end
+	if setting.depth then
+		local dimg = render.image { width = w, height = h, depth_stencil_attachment = true }
+		att.depth_stencil = render.view { depth_stencil_attachment = dimg }
+		pass.depth = desc.depth or 0
+	end
+	STATE.pass[id] = STATE.drawmgr:newpass(pass)
 end
 
-function S.target(w, h, color, opaque)
+function S.target(desc)
+	assert(type(desc) == "table", "Invalid target desc")
+	local colors = desc.colors or 1
+	assert(math.type(colors) == "integer" and colors >= 1 and colors <= STATE.max_color_attachments, "Invalid target colors")
+	assert(desc.depth == nil or setting.depth, "Target depth needs depth in settings")
 	local loader = ltask.uniqueservice "loader"
-	local sprite, texid = ltask.call(loader, "target", w, h, opaque)
+	local sprites, texid = ltask.call(loader, "target", desc)
 	STATE.pass_n = STATE.pass_n + 1
 	local id = STATE.pass_n
 	new_targets[#new_targets + 1] = function()
-		new_target(id, texid, w, h, color)
+		new_target(id, texid, desc, colors)
 	end
-	return id, sprite
+	return id, table.unpack(sprites, 1, colors)
 end
 
 function S.load_sprites(name)
@@ -386,9 +399,10 @@ local function render_init(arg)
 	sprite_sampler.label = sprite_sampler.label or "texquad-sampler"
 
 	STATE = {
+		max_color_attachments = render.max_color_attachments(),
 		pass = {
 			-- 1. swapchain pass
-			mgr:newpass { color0 = setting.background, swapchain = true },
+			mgr:newpass { color0 = setting.background, swapchain = true, depth = setting.depth and 0 or nil },
 		},
 		pass_n = 1,
 		default_sampler = render.sampler(sprite_sampler),

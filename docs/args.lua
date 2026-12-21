@@ -50,6 +50,12 @@ end
 function batch:pass(id)
 end
 
+---设置当前通道后续绘制的深度值（0 到 1，不传为 0）。每次切换通道重置为 0。
+---Sets the depth value (0 to 1, default 0) for subsequent draws in the current pass. Resets to 0 on pass switch.
+---@param z? number
+function batch:depth(z)
+end
+
 ---入口参数表
 ---Entry argument table passed to the game script.
 ---@class Args

@@ -180,6 +180,13 @@ lbank_altas(lua_State *L) {
 }
 
 static int
+lbank_remain(lua_State *L) {
+	struct sprite_bank *b = (struct sprite_bank *)luaL_checkudata(L, 1, "SOLUNA_SPRITEBANK");
+	lua_pushinteger(L, b->cap - b->n);
+	return 1;
+}
+
+static int
 lbank_ptr(lua_State *L) {
 	struct sprite_bank *b = (struct sprite_bank *)luaL_checkudata(L, 1, "SOLUNA_SPRITEBANK");
 	lua_pushlightuserdata(L, b);
@@ -200,6 +207,7 @@ lsprite_newbank(lua_State *L) {
 		luaL_Reg l[] = {
 			{ "__index", NULL },
 			{ "add", lbank_add },
+			{ "remain", lbank_remain },
 			{ "pack", lbank_pack },
 			{ "altas", lbank_altas },
 			{ "ptr", lbank_ptr },

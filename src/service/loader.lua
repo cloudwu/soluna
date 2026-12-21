@@ -104,15 +104,23 @@ function S.write(id, filename)
 	img:write(filename)
 end
 
-function S.target(w, h, opaque)
-	local texid = target_texid - 1
-	assert(texid >= packed_n, "Too many textures")
-	target_texid = texid
+function S.target(desc)
+	local count = desc.colors or 1
+	local next_texid = target_texid - count
+	assert(next_texid >= packed_n, "Too many textures")
+	assert(sprite_bank:remain() >= count, "Too many sprites")
 	local flags = spritemgr.RT | spritemgr.PREMULTIPLIED
-	if opaque then
+	if desc.opaque then
 		flags = flags | spritemgr.SOLID
 	end
-	return sprite_bank:add(w, h, 0, 0, flags, target_texid), target_texid
+	local first_texid = target_texid - 1
+	local sprites = {}
+	local w, h = desc.width, desc.height
+	for i = 1, count do
+		sprites[i] = sprite_bank:add(w, h, 0, 0, flags, target_texid - i)
+	end
+	target_texid = next_texid
+	return sprites, first_texid
 end
 
 function S.preload(filename, content, w, h)

@@ -108,9 +108,9 @@ function soluna.load_shapes(geos)
 	return ltask.call(render, "load_shapes", geos)
 end
 
-function soluna.target(w, h, color, opaque)
+function soluna.target(desc)
 	local render = ltask.uniqueservice "render"
-	return ltask.call(render, "target", w, h, color, opaque)
+	return ltask.call(render, "target", desc)
 end
 
 local audio_service

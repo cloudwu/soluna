@@ -165,6 +165,7 @@ lmaterial_external_draw_(lua_State *L, int ex) {
 			rt->framesize[3],
 			tv ? tv->inv_width : 0,
 			tv ? tv->inv_height : 0,
+			rt->depth,
 		};
 		sg_apply_uniforms(m->uniform_slot, &SG_RANGE(uniform));
 	}
@@ -281,7 +282,14 @@ init_pipeline(lua_State *L, struct material_external *m, int material_index, int
 	}
 	lua_pop(L, 1);
 	int flags = 0;
-	int blend = optboolean_field(L, material_index, "blend", 1);
+	int uses_depth = desc.depth.write_enabled
+		|| (desc.depth.compare != _SG_COMPAREFUNC_DEFAULT && desc.depth.compare != SG_COMPAREFUNC_ALWAYS)
+		|| (desc.depth.pixel_format != _SG_PIXELFORMAT_DEFAULT && desc.depth.pixel_format != SG_PIXELFORMAT_NONE);
+	if (uses_depth && sg_query_desc().environment.defaults.depth_format == SG_PIXELFORMAT_NONE) {
+		luaL_error(L, "External material needs depth in settings");
+	}
+	int can_blend = desc.color_count <= 1 && !desc.colors[0].blend.enabled;
+	int blend = optboolean_field(L, material_index, "blend", can_blend) && can_blend;
 	if (!blend)
 		flags |= MATERIAL_FLAG_ALPHATEST;
 	m->pip = util_make_pipeline(&desc, shader.shader_desc, label != NULL ? label : "external-material-pipeline", flags);

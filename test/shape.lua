@@ -79,7 +79,7 @@ local commands = {}
 for i, id in ipairs(ids) do
 	commands[i] = matshape.shape(id, colors[i])
 end
-local pass, sprite = soluna.target(840, 160)
+local pass, sprite = soluna.target { width = 840, height = 160 }
 
 local function draw_shapes(y, angle)
 	batch:add(commands[1], 22, y - 48)

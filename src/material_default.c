@@ -141,9 +141,7 @@ init_pipeline(struct material_default *p) {
         },
 	};
 	util_shader_desc_func default_shader;
-	if (p->flags & MATERIAL_FLAG_DEPTH) {
-		desc.depth.write_enabled = true;
-		desc.depth.compare = SG_COMPAREFUNC_GREATER_EQUAL;
+	if (p->flags & (MATERIAL_FLAG_DEPTH | MATERIAL_FLAG_ALPHATEST)) {
 		default_shader = texquad_alphatest_shader_desc;
 	} else {
 		default_shader = texquad_shader_desc;
