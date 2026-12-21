@@ -27,7 +27,7 @@ local rects = soluna.load_sprites {
 	},
 }
 
-local scene_pass, scene = soluna.target { width = 480, height = 360, color0 = 0x203040, opaque = true }
+local scene_pass, scene = soluna.target { width = 480, height = 360, color0 = 0x203040, depth = 0, opaque = true }
 local small_pass, small = soluna.target { width = 160, height = 120 }
 
 local args = ...
@@ -44,16 +44,20 @@ end
 
 function callback.frame(count)
 	local rad = count * math.pi / 180
-	-- each target is entered twice in a frame; the second time keeps what the first drew
+	-- each target is entered twice in a frame; re-entry preserves both color and depth
 	batch:pass(scene_pass)
 	batch:layer(180, 180)
 		batch:layer(rad)
 			batch:add(matquad.quad(180, 180, 0xff8040), -90, -90)
 		batch:layer()
 	batch:layer()
+	batch:depth(0.7)
+	batch:add(rects.checker, 336, 36)
 	shrink()
 	batch:pass(scene_pass)
-	batch:add(rects.checker, 336, 36)
+	-- shifted 3 squares right at lower depth: stays behind the first checker and exposes only its right 3 columns
+	batch:depth(0.3)
+	batch:add(rects.checker, 372, 36)
 	shrink()
 	batch:pass(1)
 	local y = (args.height - 360) // 2

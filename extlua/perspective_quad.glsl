@@ -1,7 +1,9 @@
 @vs vs
+@glsl_options fixup_clipspace
 layout(binding=0) uniform vs_params {
 	vec4 framesize;
 	vec2 texsize;
+	float depth;
 };
 
 in vec3 pos_h0;
@@ -36,7 +38,7 @@ void main() {
 	float qx1 = mix(q.z, q.w, corner.x);
 	float qv = max(mix(qx0, qx1, corner.y), 1e-6);
 	uvq = vec3(uv * qv, qv);
-	gl_Position = vec4(pos * framesize.xy + framesize.zw, 0.0, 1.0);
+	gl_Position = vec4(pos * framesize.xy + framesize.zw, depth, 1.0);
 	frag_color = color;
 	tex_scale = texsize;
 }
@@ -50,11 +52,16 @@ layout(binding=0) uniform sampler smp;
 in vec3 uvq;
 in vec4 frag_color;
 in flat vec2 tex_scale;
-out vec4 out_color;
+layout(location=0) out vec4 out_color;
+layout(location=1) out vec4 out_mask;
 
 void main() {
 	vec3 proj_uv = vec3(uvq.xy * tex_scale, uvq.z);
-	out_color = textureProj(sampler2D(tex, smp), proj_uv) * frag_color;
+	vec4 c = textureProj(sampler2D(tex, smp), proj_uv) * frag_color;
+	if (c.a == 0.0)
+		discard;
+	out_color = vec4(c.rgb * c.a, c.a);
+	out_mask = vec4(vec3(c.a), c.a);
 }
 @end
 

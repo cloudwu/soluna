@@ -1,4 +1,5 @@
 entry : target.lua
+depth : true
 sprite_sampler :
 	max_anisotropy : 0
 	min_filter : nearest

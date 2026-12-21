@@ -153,6 +153,9 @@ pipeline_perspective_quad(sg_pipeline_desc *desc) {
 	desc->layout.attrs[ATTR_perspective_quad_uv_rect].format = SG_VERTEXFORMAT_FLOAT4;
 	desc->layout.attrs[ATTR_perspective_quad_q].format = SG_VERTEXFORMAT_FLOAT4;
 	desc->layout.attrs[ATTR_perspective_quad_color].format = SG_VERTEXFORMAT_UBYTE4N;
+	desc->color_count = 2;
+	desc->depth.compare = SG_COMPAREFUNC_GREATER_EQUAL;
+	desc->depth.write_enabled = true;
 }
 
 static const struct material_hook perspective_quad_hooks[] = {
