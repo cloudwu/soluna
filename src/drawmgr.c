@@ -9,7 +9,6 @@
 #include "spritemgr.h"
 #include "render_target.h"
 #include "render_batch.h"
-#include "material_util.h"
 
 #define PASS_TAG (-1)
 
@@ -355,13 +354,14 @@ ldrawmgr_passbegin(lua_State *L) {
 		// not the first time in current frame
 		if (!p->swapchain) {
 			int i;
+			sg_pass pass = p->pass;
 			for (i = 0; i < SG_MAX_COLOR_ATTACHMENTS; i++) {
-				p->pass.action.colors[i].load_action = SG_LOADACTION_LOAD;
+				pass.action.colors[i].load_action = SG_LOADACTION_LOAD;
 			}
-			if (p->flags & MATERIAL_FLAG_DEPTH) {
-				p->pass.action.depth.load_action = SG_LOADACTION_LOAD;
+			if (p->flags & RENDER_TARGET_FLAG_DEPTH) {
+				pass.action.depth.load_action = SG_LOADACTION_LOAD;
 			}
-			sg_begin_pass(&p->pass);
+			sg_begin_pass(&pass);
 			if (p->clip_n > 0)
 				render_target_scissor(p);
 		}
