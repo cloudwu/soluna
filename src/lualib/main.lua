@@ -101,6 +101,10 @@ local function start(config)
 	local recvmsg = mqueue.recv
 	
 	local appmsg = {}
+
+	function appmsg.set_frame_rate(fps, background)
+		soluna_app.set_frame_rate(fps, background)
+	end
 	
 	function appmsg.set_title(text)
 		soluna_app.set_window_title(text)
@@ -119,16 +123,18 @@ local function start(config)
 		f(...)
 	end
 	
-	local function dispatch_appmsg(v)
+	local function dispatch_appmsg()
+		local v = recvmsg(appmsg_queue)
 		while v do
 			do_appmsg(boot.unpack_remove(v))
-			v = recvmsg(appmsg_queue, appmsg)
+			v = recvmsg(appmsg_queue)
 		end
 	end
 	return {
 		send_log = logger,
 		send_log_ud = logger_ud,
 		mqueue = appmsg_queue,
+		appmsg = dispatch_appmsg,
 		cleanup = function()
 			while not send_message ("cleanup", "") do end
 			bootstrap.wait(ctx)
@@ -137,10 +143,6 @@ local function start(config)
 			appmsg_queue = nil
 		end,
 		frame = function(count)
-			local v = recvmsg(appmsg_queue)
-			if v then
-				dispatch_appmsg(v)
-			end
 			if send_message("frame", "i", count) then
 				boot.mainthread_wait()
 			end
@@ -166,6 +168,7 @@ if args.cpath then
 end
 
 local audio_device
+local dispatch_on_mainthread_wait
 
 function api.start(app)
 	app.audio_device = audio_device
@@ -174,6 +177,7 @@ function api.start(app)
 		args = args,
 		core = {
 			debuglog = "=", -- stdout
+			dispatch_on_mainthread_wait = dispatch_on_mainthread_wait,
 		},
 		bootstrap = {
 			{
@@ -225,6 +229,7 @@ function api.init(desc)
 	end
 	local initsetting = load(embedsource.lib.initsetting, "@3rd/ltask/lualib/initsetting.lua")()
 	local settings = initsetting.init(args)
+	dispatch_on_mainthread_wait = settings.dispatch_on_mainthread_wait == 1 and 1 or 0
 	preload_ext(settings.extlua_preload, settings.extlua_entry)
 	local soluna_app = require "soluna.app"
 	soluna_app.init_desc(desc, settings)

@@ -42,12 +42,18 @@
 #define FRAME_CALLBACK 1
 #define CLEANUP_CALLBACK 2
 #define EVENT_CALLBACK 3
-#define CALLBACK_COUNT 3
+#define APPMSG_CALLBACK 4
+#define CALLBACK_COUNT 4
 
 #include "sokol/sokol_app.h"
 #include "sokol/sokol_gfx.h"
 #include "sokol/sokol_glue.h"
 #include "sokol/sokol_log.h"
+#include "sokol/sokol_time.h"
+#if defined(__linux__)
+#include <errno.h>
+#include <time.h>
+#endif
 #include "sokol/sokol_args.h"
 #include "loginfo.h"
 #include "appevent.h"
@@ -105,6 +111,17 @@ struct app_context {
 	void *send_log_ud;
 	void *mqueue;
 	int in_frame;
+	bool unfocused;
+	bool iconified;
+	bool suspended;
+	int fps;
+	int background_fps;
+	int active_fps;
+	uint64_t skipped;
+	double deadline;
+#if defined(_WIN32)
+	HANDLE frame_timer;
+#endif
 };
 
 static struct app_context *CTX = NULL;
@@ -694,6 +711,74 @@ desc_get_string(lua_State *L, const char **r, int index, const char * key) {
 	lua_pop(L, 1);
 }
 
+#if defined(_WIN32) && !defined(CREATE_WAITABLE_TIMER_HIGH_RESOLUTION)
+#define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x2
+#endif
+
+static bool
+wait_frame(double remaining) {
+#if defined(__EMSCRIPTEN__) || defined(__APPLE__)
+	// Pick the nearest display callback without blocking the event loop.
+	return remaining <= 0.5 * sapp_frame_duration();
+#elif defined(_WIN32)
+	HANDLE timer = CTX->frame_timer;
+	LARGE_INTEGER due;
+	due.QuadPart = -(LONGLONG)(remaining * 10000000.0 + 1);
+	if (timer && SetWaitableTimer(timer, &due, 0, NULL, NULL, FALSE)) {
+		WaitForSingleObject(timer, INFINITE);
+	} else {
+		Sleep((DWORD)(remaining * 1000.0 + 1));
+	}
+	return true;
+#elif defined(__linux__)
+	struct timespec delay;
+	delay.tv_sec = (time_t)remaining;
+	delay.tv_nsec = (long)((remaining - delay.tv_sec) * 1000000000.0);
+	while (nanosleep(&delay, &delay) == -1 && errno == EINTR) {}
+	return true;
+#endif
+}
+
+static int
+lset_frame_rate(lua_State *L) {
+	struct app_context *ctx = CTX;
+	if (ctx == NULL || ctx->L != L)
+		return luaL_error(L, "Not in main thread");
+	lua_Integer fps = luaL_checkinteger(L, 1);
+	lua_Integer background = luaL_checkinteger(L, 2);
+	if (fps < 1 || fps > 1000 || background < 1 || background > 1000)
+		return luaL_error(L, "invalid frame rate");
+#if defined(_WIN32)
+	if (!ctx->fps) {
+		ctx->frame_timer = CreateWaitableTimerExW(NULL, NULL, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
+			TIMER_MODIFY_STATE | SYNCHRONIZE);
+	}
+#endif
+	ctx->fps = (int)fps;
+	ctx->background_fps = (int)background;
+	return 0;
+}
+
+static bool
+pace_frame(struct app_context *ctx) {
+	if (!ctx->fps)
+		return true;
+	bool background = ctx->unfocused || ctx->iconified || ctx->suspended;
+	int fps = background ? ctx->background_fps : ctx->fps;
+	double now = stm_sec(stm_now());
+	double period = 1.0 / fps;
+	// Rebase on rate changes and missed frames. Otherwise include render and present time.
+	if (ctx->active_fps != fps || now >= ctx->deadline + period) {
+		ctx->active_fps = fps;
+		ctx->deadline = now;
+	}
+	double remaining = ctx->deadline - now;
+	if (remaining > 0 && !wait_frame(remaining))
+		return false;
+	ctx->deadline += period;
+	return true;
+}
+
 static int
 linit_desc(lua_State *L) {
 	luaL_checktype(L, 1, LUA_TLIGHTUSERDATA);
@@ -724,6 +809,7 @@ luaopen_soluna_app(lua_State *L) {
 		{ "unpackmessage", lmessage_unpack },
 		{ "sendmessage", lmessage_send },
 		{ "unpackevent", levent_unpack },
+		{ "set_frame_rate", lset_frame_rate },
 		{ "set_window_title", lset_window_title },
 		{ "set_mouse_cursor", lset_mouse_cursor },
 		{ "set_clipboard_text", lset_clipboard_text },
@@ -841,6 +927,8 @@ init_callback(lua_State *L, struct app_context * ctx) {
 		return 1;
 	if (get_function(L, "event", EVENT_CALLBACK))
 		return 1;
+	if (get_function(L, "appmsg", APPMSG_CALLBACK))
+		return 1;
 	lua_settop(L, CALLBACK_COUNT);
 	return 0;
 }
@@ -899,6 +987,7 @@ start_app(lua_State *L) {
 
 static void
 app_init() {
+	stm_setup();
 #if defined(__APPLE__)
 	soluna_macos_install_ime();
 #endif
@@ -906,6 +995,10 @@ app_init() {
 	soluna_linux_ensure_im();
 #endif
 #if defined(_MSC_VER) || defined(__MINGW32__) || defined(__MINGW64__)
+	// Sokol starts delivering focus events after init.
+	HWND hwnd = (HWND)sapp_win32_get_hwnd();
+	CTX->unfocused = GetForegroundWindow() != hwnd;
+	CTX->iconified = IsIconic(hwnd);
 	soluna_win32_install_wndproc();
 #endif
 	sg_setup(&(sg_desc) {
@@ -937,7 +1030,7 @@ get_L(struct app_context *ctx) {
 	return L;
 }
 
-static void
+static bool
 invoke_callback(lua_State *L, int index, int nargs) {
 	lua_pushvalue(L, index);
 	if (nargs > 0) {
@@ -946,16 +1039,22 @@ invoke_callback(lua_State *L, int index, int nargs) {
 	if (lua_pcall(L, nargs, 0, 0) != LUA_OK) {
 		fprintf(stderr, "Error in callback(%d) : %s\n", index, lua_tostring(L, -1));
 		lua_pop(L, 1);
+		return false;
 	}
+	return true;
 }
 
 static void
 app_frame() {
 	CTX->in_frame = 1;
 	lua_State *L = get_L(CTX);
-	if (L) {
-		lua_pushinteger(L, sapp_frame_count());
-		invoke_callback(L, FRAME_CALLBACK, 1);
+	if (L && invoke_callback(L, APPMSG_CALLBACK, 0) && CTX->L) {
+		if (pace_frame(CTX)) {
+			lua_pushinteger(L, sapp_frame_count() - CTX->skipped);
+			invoke_callback(L, FRAME_CALLBACK, 1);
+		} else {
+			++CTX->skipped;
+		}
 	}
 	CTX->in_frame = 0;
 }
@@ -964,6 +1063,12 @@ static void
 app_cleanup() {
 	if (CTX == NULL)
 		return;
+#if defined(_WIN32)
+	if (CTX->frame_timer) {
+		CloseHandle(CTX->frame_timer);
+		CTX->frame_timer = NULL;
+	}
+#endif
 	lua_State *L = CTX->quitL;
 	if (L == NULL) {
 		L = CTX->L;
@@ -985,6 +1090,22 @@ app_cleanup() {
 
 static void
 app_event(const sapp_event* ev) {
+	switch (ev->type) {
+	case SAPP_EVENTTYPE_FOCUSED:
+	case SAPP_EVENTTYPE_UNFOCUSED:
+		CTX->unfocused = ev->type == SAPP_EVENTTYPE_UNFOCUSED;
+		break;
+	case SAPP_EVENTTYPE_ICONIFIED:
+	case SAPP_EVENTTYPE_RESTORED:
+		CTX->iconified = ev->type == SAPP_EVENTTYPE_ICONIFIED;
+		break;
+	case SAPP_EVENTTYPE_SUSPENDED:
+	case SAPP_EVENTTYPE_RESUMED:
+		CTX->suspended = ev->type == SAPP_EVENTTYPE_SUSPENDED;
+		break;
+	default:
+		break;
+	}
 #if defined(__APPLE__)
 	if (soluna_macos_is_composition_active() &&
 		(ev->type == SAPP_EVENTTYPE_KEY_DOWN ||

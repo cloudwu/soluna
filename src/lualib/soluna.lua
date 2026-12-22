@@ -1,6 +1,7 @@
 local ltask = require "ltask"
 local app = require "soluna.app"
 local mqueue = require "ltask.mqueue"
+local math = math
 
 global require, error, string, assert, package, setmetatable, tostring, pairs
 
@@ -31,6 +32,18 @@ function soluna.settings()
 		settings = ltask.call(s, "get")
 	end
 	return settings
+end
+
+local function valid_rate(rate)
+	return math.type(rate) == "integer" and rate >= 1 and rate <= 1000
+end
+
+function soluna.set_frame_rate(fps, background)
+	if background == nil then
+		background = fps
+	end
+	assert(valid_rate(fps) and valid_rate(background), "Expected frame rates from 1 to 1000")
+	mqueue.send(app.mqueue(), ltask.pack("set_frame_rate", fps, background))
 end
 
 function soluna.set_window_title(text)

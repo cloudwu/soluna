@@ -125,6 +125,14 @@ local soluna = {}
 function soluna.settings()
 end
 
+---设置前台和后台的目标帧率。未调用时沿用平台默认节奏。实际帧率受显示回调和渲染耗时限制。
+---Set target rates for active and background windows. By default the host controls pacing.
+---On macOS and Web, display callbacks may be skipped without blocking the event loop.
+---@param fps integer 前台帧率，1 到 1000 / Active FPS, 1 to 1000
+---@param background? integer 失焦、最小化或挂起时的帧率，默认同前台 / Background FPS, defaults to fps
+function soluna.set_frame_rate(fps, background)
+end
+
 ---设置窗口标题
 ---Sets the window title.
 ---On Android, sets the Recents label.
