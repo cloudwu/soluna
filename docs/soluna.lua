@@ -188,10 +188,51 @@ end
 ---@field depth? number 深度清除值，默认 0；需要开启 `depth` 设置 / Depth clear value, default 0; requires `depth` in settings
 ---@field opaque? boolean 是否禁用返回 sprite 在默认材质下的 alpha 混合，默认 false / Disable alpha blending for returned sprites with the default material, default false
 
+---`soluna.transform` 参数
+---Descriptor for `soluna.transform`.
+---@class soluna.TransformDesc
+---@field map? table<integer, integer> sprite id 映射表；未命中或值为 `0` 跳过，不传则保留全部 / Sprite id map; missing or `0` entries are skipped, omit to keep all
+---@field material? integer 目标材质 ID（`soluna.material.<name>`，`0` 为默认材质，不传保持原材质）；仅适用于带 sprite 且无需额外参数的材质 / Target material ID (`soluna.material.<name>`, `0` for default, nil to keep); for sprite materials without extra parameters
+---@field x? number X 平移，默认 0 / X translation, default 0
+---@field y? number Y 平移，默认 0 / Y translation, default 0
+---@field scale? number 缩放倍率（需 > 0），默认 1 / Scale factor (> 0), default 1
+---@field rot? number 旋转弧度，默认 0 / Rotation in radians, default 0
+
+---批次图元变换规则
+---Batch primitive transform rule.
+---@class soluna.Transform
+local Transform = {}
+
+---更新空间变换；不传参数时重置为单位变换。
+---Updates the spatial transform; resets to identity when called with no arguments.
+---@overload fun(self: soluna.Transform)
+---@overload fun(self: soluna.Transform, rot: number)
+---@overload fun(self: soluna.Transform, x: number, y: number)
+---@overload fun(self: soluna.Transform, scale: number, x: number, y: number)
+---@param scale number 缩放倍率（需 > 0）/ Scale factor (> 0)
+---@param rot number 旋转弧度 / Rotation in radians
+---@param x number X 平移 / X translation
+---@param y number Y 平移 / Y translation
+function Transform:set(scale, rot, x, y)
+end
+
+---更新目标材质 ID（`soluna.material.<name>`，`0` 为默认材质，`nil` 保持原材质）。
+---Updates the target material ID (`soluna.material.<name>`, `0` for default, `nil` to keep).
+---@param mat? integer
+function Transform:material(mat)
+end
+
 ---按名称映射的材质高位掩码表，与 sprite id 按位或使用（`sprite | soluna.material.<name>`）。
 ---Material bit-mask table indexed by name, combined with sprite ids via bitwise OR (`sprite | soluna.material.<name>`).
 ---@type table<string, integer>
 soluna.material = {}
+
+---创建批次图元变换规则，用于 `batch:transform`。
+---Creates a batch primitive transform rule for `batch:transform`.
+---@param desc? soluna.TransformDesc
+---@return soluna.Transform
+function soluna.transform(desc)
+end
 
 ---创建渲染目标，返回它的渲染通道和各颜色槽对应的 sprite。
 ---Creates a render target and returns its render pass and one sprite per color slot.
