@@ -104,7 +104,10 @@ local MINI_Y <const> = MINI_X
 local MINI_DX <const> = MINI_X - cx * MINI_S
 local MINI_DY_ISLAND <const> = MINI_Y - (cy - (ISLAND_H - 1) * scale) * MINI_S
 local MINI_DY_PROPS <const> = MINI_Y - (cy - (ISLAND_H + 4) * scale) * MINI_S
-local mini_rule = soluna.transform { material = soluna.material.nodepth }
+local mini_rule = soluna.transform {
+	material = soluna.material.nodepth,
+	{ match = "depth", material = false },
+}
 local car = { spr = spr.car, x = 27.5, y = 0, r = 0 }
 local props = {
 	{ spr = spr.cottage, x = 0, y = 0, r = 0 },
@@ -146,6 +149,7 @@ function callback.frame(count)
 	local prev_e = prev_s
 	local island_s, island_e, props_s, props_e
 	for z = max_z, 0, -1 do
+		local layer_s = prev_e
 		batch:depth((z + 1) * step)
 		local cur_s = batch:mark()
 		batch:transform(prev_s, prev_e, step_rule)
@@ -168,9 +172,9 @@ function callback.frame(count)
 		end
 		prev_s, prev_e = cur_s, batch:mark()
 		if z == ISLAND_H - 1 then
-			island_s, island_e = prev_s, prev_e
+			island_s, island_e = layer_s, prev_e
 		elseif z == ISLAND_H + 4 then
-			props_s, props_e = prev_s, prev_e
+			props_s, props_e = layer_s, prev_e
 		end
 	end
 	batch:depth()

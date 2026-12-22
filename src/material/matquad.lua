@@ -16,6 +16,7 @@ quad_bindings:vbuffer(0, quad_inst)
 quad_bindings:view(0, ctx.views.storage)
 
 local material = {
+	name = "quad",
 	cobj = quadmat.new {
 		inst_buffer = quad_inst,
 		bindings = quad_bindings,

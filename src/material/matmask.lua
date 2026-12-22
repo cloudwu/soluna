@@ -18,6 +18,7 @@ mask_bindings:sampler(0, ctx.default_sampler)
 local mask_bindings = mask_bindings
 
 local material = {
+	name = "mask",
 	cobj = maskmat.new {
 		inst_buffer = mask_inst,
 		bindings = mask_bindings,
