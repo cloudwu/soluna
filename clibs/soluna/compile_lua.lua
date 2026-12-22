@@ -7,20 +7,24 @@ local function compile_lua_code(script, src, name)
 	local dep = name .. "_lua_code"
 	local target = lm.basedir / lm.builddir / name
 	local bindir = lm.bindir
-	if lm.platform == "emcc" then
+	local deps = { "lua" }
+	local inputs = { lm.basedir / src, lm.basedir / script }
+	if lm.platform == "android" then
+		bindir = lm.host_lua_dir or ("bin/%s/%s"):format(lm.hostos, lm.mode)
+		deps = {}
+		inputs[#inputs + 1] = lm.basedir / bindir / "lua"
+	elseif lm.platform == "emcc" then
 		bindir = lm.osbindir
 	end
 	lm:runlua(dep) {
 		script = lm.basedir / "clibs/soluna/runlua.lua",
-		deps = {
-			"lua",
-		},
-		inputs = lm.basedir / src,
+		deps = deps,
+		inputs = inputs,
 		outputs = target,
 		args = {
 			bindir,
 			lm.basedir / script,
-			"$in",
+			lm.basedir / src,
 			"$out",
 		},
 	}

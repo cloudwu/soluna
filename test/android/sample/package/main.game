@@ -1,0 +1,3 @@
+entry : main.lua
+high_dpi : true
+background : 0x142335
