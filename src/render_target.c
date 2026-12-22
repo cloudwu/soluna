@@ -106,8 +106,16 @@ render_target_swapchain(struct render_target *p) {
 
 void
 render_target_scissor(struct render_target *rt) {
-	int fb_w = rt->swapchain ? rt->pass.swapchain.width : rt->width;
-	int fb_h = rt->swapchain ? rt->pass.swapchain.height : rt->height;
+	int fb_w, fb_h;
+	if (rt->swapchain) {
+		fb_w = rt->pass.swapchain.width;
+		fb_h = rt->pass.swapchain.height;
+	} else {
+		fb_w = (int)((float)rt->width * rt->dpi_scale + 0.5f);
+		fb_h = (int)((float)rt->height * rt->dpi_scale + 0.5f);
+		if (fb_w < 1) fb_w = 1;
+		if (fb_h < 1) fb_h = 1;
+	}
 	struct render_clip r = { 0, 0, fb_w, fb_h };
 	if (rt->clip_n > 0) {
 		r = rt->clip[rt->clip_n - 1];
@@ -186,7 +194,8 @@ lpass_new(lua_State *L) {
 		lua_pop(L, 1);
 		lua_getfield(L, 1, "height");
 		int h = luaL_checkinteger(L, -1);
-		p->dpi_scale = 1.0f;
+		float dpi_scale = sapp_dpi_scale();
+		p->dpi_scale = dpi_scale > 0.0f ? dpi_scale : 1.0f;
 		render_target_size(p, w, h, !sg_query_features().origin_top_left);
 	} else if (!p->swapchain) {
 		return luaL_error(L, "missing swapchain");
