@@ -1,0 +1,7 @@
+entry : transform.lua
+depth : true
+background : 0x202d42
+sprite_sampler :
+	max_anisotropy : 0
+	min_filter : nearest
+	mag_filter : nearest

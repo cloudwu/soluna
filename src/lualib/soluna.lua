@@ -103,6 +103,12 @@ end
 
 soluna.material = setmetatable({}, init_materials)
 
+function soluna.transform(desc)
+	local f = require("soluna.render").transform
+	soluna.transform = f
+	return f(desc)
+end
+
 function soluna.load_shapes(geos)
 	local render = ltask.uniqueservice "render"
 	return ltask.call(render, "load_shapes", geos)
