@@ -703,6 +703,7 @@ linit_desc(lua_State *L) {
 	desc_get_boolean(L, &d->fullscreen, 2, "fullscreen");
 	desc_get_int(L, &d->width, 2, "width");
 	desc_get_int(L, &d->height, 2, "height");
+	desc_get_int(L, &d->swap_interval, 2, "swap_interval");
 	desc_get_boolean(L, &d->enable_clipboard, 2, "enable_clipboard");
 	desc_get_int(L, &d->clipboard_size, 2, "clipboard_size");
 	desc_get_boolean(L, &d->enable_dragndrop, 2, "enable_dragndrop");
