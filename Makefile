@@ -45,7 +45,7 @@ LUASRC:=$(wildcard 3rd/lua/*.c 3rd/lua/*.h)
 WINFILE:=src/winfile.c
 
 $(LUA_EXE) : $(LUASRC) $(WINFILE)
-	$(CC) $(CFLAGS) -o $@ 3rd/lua/onelua.c $(WINFILE) -DMAKE_LUA -Dfopen=fopen_utf8
+	$(CC) $(CFLAGS) -o $@ $(WINFILE) 3rd/lua/onelua.c -DMAKE_LUA -Dfopen=fopen_utf8
 
 COMPILE_C=$(CC) $(CFLAGS) $(STDC) $(OUTPUT_O) $@ $<
 COMPILE_LUA=$(LUA_EXE) script/lua2c.lua $< $@

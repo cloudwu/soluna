@@ -10,6 +10,10 @@
 #include <locale.h>
 
 #if defined(_MSC_VER) || defined(__MINGW32__) || defined(__MINGW64__)
+#define __WINDOWS__
+#endif
+
+#ifdef __WINDOWS__
 
 #define SOKOL_D3D11
 
@@ -51,7 +55,7 @@
 #if defined(__APPLE__)
 #include "platform/macos/soluna_macos_ime.h"
 #endif
-#if defined(_MSC_VER) || defined(__MINGW32__) || defined(__MINGW64__)
+#if defined(__WINDOWS__)
 #include "platform/windows/soluna_windows_ime.h"
 #endif
 #if defined(__linux__)
@@ -535,11 +539,11 @@ lset_icon(lua_State *L) {
 
 static int
 lset_ime_rect(lua_State *L) {
-#if defined(__APPLE__) || defined(_MSC_VER) || defined(__MINGW32__) || defined(__MINGW64__) || defined(__linux__) || defined(__EMSCRIPTEN__)
+#if defined(__APPLE__) || defined(__WINDOWS__) || defined(__linux__) || defined(__EMSCRIPTEN__)
 	if (lua_isnoneornil(L, 1)) {
 		g_soluna_ime_rect.text_color = 0;
 		g_soluna_ime_rect.valid = false;
-#if defined(_MSC_VER) || defined(__MINGW32__) || defined(__MINGW64__)
+#if defined(__WINDOWS__)
 		soluna_win32_apply_ime_rect();
 #elif defined(__APPLE__)
 		soluna_macos_hide_ime_label();
@@ -567,7 +571,7 @@ lset_ime_rect(lua_State *L) {
 	}
 	lua_pop(L, 1);
 	g_soluna_ime_rect.valid = true;
-#if defined(_MSC_VER) || defined(__MINGW32__) || defined(__MINGW64__)
+#if defined(__WINDOWS__)
 	soluna_win32_apply_ime_rect();
 #elif defined(__APPLE__)
 	soluna_macos_apply_ime_rect();
@@ -586,7 +590,7 @@ lset_ime_font(lua_State *L) {
 	float size = 0.0f;
 	int top = lua_gettop(L);
 	if (top == 0) {
-#if defined(_MSC_VER) || defined(__MINGW32__) || defined(__MINGW64__)
+#if defined(__WINDOWS__)
 		soluna_win32_reset_ime_font();
 #endif
 #if defined(__APPLE__)
@@ -611,7 +615,7 @@ lset_ime_font(lua_State *L) {
 	if (size < 0.0f) {
 		size = 0.0f;
 	}
-#if defined(_MSC_VER) || defined(__MINGW32__) || defined(__MINGW64__)
+#if defined(__WINDOWS__)
 	soluna_win32_set_ime_font(name, size);
 #endif
 #if defined(__APPLE__)
@@ -883,7 +887,7 @@ app_init() {
 #if defined(__linux__)
 	soluna_linux_ensure_im();
 #endif
-#if defined(_MSC_VER) || defined(__MINGW32__) || defined(__MINGW64__)
+#if defined(__WINDOWS__)
 	soluna_win32_install_wndproc();
 #endif
 	sg_setup(&(sg_desc) {
@@ -985,7 +989,7 @@ app_event(const sapp_event* ev) {
 		return;
 	}
 #endif
-#if defined(_MSC_VER) || defined(__MINGW32__) || defined(__MINGW64__)
+#if defined(__WINDOWS__)
 	if (ev->type == SAPP_EVENTTYPE_FOCUSED && g_soluna_ime_rect.valid) {
 		soluna_win32_apply_ime_rect();
 	}

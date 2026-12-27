@@ -1,7 +1,6 @@
 #include <stdio.h>
 
 #if defined(_MSC_VER) || defined(__MINGW32__) || defined(__MINGW64__)
-
 #include <windows.h>
 
 FILE *
@@ -18,6 +17,10 @@ fopen_utf8(const char *filename, const char *mode) {
 }
 
 #else
+
+#ifdef fopen
+#undef fopen
+#endif
 
 FILE *
 fopen_utf8(const char *filename, const char *mode) {
