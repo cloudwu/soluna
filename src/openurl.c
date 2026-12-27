@@ -39,6 +39,17 @@ open_url(lua_State *L, const char *url) {
   soluna_wasm_call_open_url(url);
 }
 
+#elif defined(__ANDROID__)
+
+#include "platform/android/soluna_android.h"
+
+static void
+open_url(lua_State *L, const char *url) {
+	if (!soluna_android_open_url(url)) {
+		luaL_error(L, "Could not dispatch URL to the Android activity");
+	}
+}
+
 #elif defined(__APPLE__) || defined(__linux__)
 
 #include <unistd.h>

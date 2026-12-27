@@ -13,6 +13,7 @@ bindings:view(0, ctx.views.storage)
 bindings:sampler(0, ctx.default_sampler)
 
 local material = {
+	name = "default",
 	cobj = defmat.new {
 		inst_buffer = inst_buffer,
 		bindings = bindings,

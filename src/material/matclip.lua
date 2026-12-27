@@ -4,6 +4,7 @@ local ctx = ...
 clipmat.set_material_id(ctx.id)
 
 local material = {
+	name = "clip",
 	cobj = clipmat.new {}
 }
 

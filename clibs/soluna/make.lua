@@ -1,7 +1,7 @@
 local lm = require "luamake"
 local subprocess = require "bee.subprocess"
+local fs = require "bee.filesystem"
 local compile_lua = require "compile_lua"
-local compile_shader = require "compile_shader"
 
 lm.rootdir = lm.basedir
 
@@ -25,7 +25,11 @@ end
 local objdeps = {}
 
 compile_lua(objdeps)
-compile_shader(objdeps)
+for path in fs.pairs(lm.fs_basedir / "src") do
+	if path:extension() == ".glsl" then
+		objdeps[#objdeps + 1] = lm.compile_shader(path:string(), path:filename():string() .. ".h")
+	end
+end
 
 lm:source_set "soluna_src" {
 	sources = {
@@ -40,7 +44,7 @@ lm:source_set "soluna_src" {
 	},
 	includes = {
 		".",
-		"build",
+		lm.basedir / lm.builddir,
 		"src",
 		"extlua",
 		"3rd",
@@ -48,6 +52,9 @@ lm:source_set "soluna_src" {
 		"3rd/yoga",
 		"3rd/zlib",
 		"3rd/miniaudio",
+	},
+	android = {
+		sources = "src/platform/android/*.c",
 	},
 	clang = {
 		sources = lm.os == "macos" and {
@@ -91,6 +98,7 @@ lm:source_set "soluna_src" {
 			"Xcursor",
 			"GLU",
 			"asound",
+			"fontconfig",
 		},
 	},
 	msvc = {

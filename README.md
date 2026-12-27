@@ -22,15 +22,17 @@ Soluna 是一个 Lua 2D 游戏框架。它基于 [sokol](https://github.com/floo
 
 ## Precompiled Binaries / 预编译二进制文件
 
-Precompiled binaries for Windows, Linux, macOS, and WebAssembly are available from [Nightly Releases](/../../releases/tag/nightly).
+Precompiled binaries for Windows, Linux, macOS, Android, and WebAssembly are available from [Nightly Releases](/../../releases/tag/nightly).
 
-Windows、Linux、macOS 和 WebAssembly 的预编译二进制文件可从 [Nightly Releases](/../../releases/tag/nightly) 下载。
+Windows、Linux、macOS、Android 和 WebAssembly 的预编译二进制文件可从 [Nightly Releases](/../../releases/tag/nightly) 下载。
 
 ## Building from Source / 从源码构建
 
 Soluna can be built with `make` on Windows and with `luamake` on all supported platforms. The GitHub Action in [`.github/actions/soluna`](./.github/actions/soluna) shows the exact CI build flow.
 
 Soluna 可在 Windows 上通过 `make` 构建，也可在所有支持平台上通过 `luamake` 构建。[`.github/actions/soluna`](./.github/actions/soluna) 展示了 CI 使用的完整构建流程。
+
+- [Building for Android / 构建 Android APK](https://github.com/cloudwu/soluna/wiki/Android)
 
 ### GitHub Actions Integration / GitHub Actions 集成
 

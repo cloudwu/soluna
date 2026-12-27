@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 460 460">
+	<title>Soluna launcher icon</title>
+	<rect width="460" height="460" fill="#FAF9F9" />
+	<ellipse cx="230" cy="225" rx="174" ry="171" fill="none"
+		stroke="#78839D" stroke-width="2.6" stroke-dasharray="9.5 10.21" />
+	<ellipse cx="230" cy="226" rx="146" ry="148" fill="#F8F7F3" />
+	<path fill="#182542" fill-rule="evenodd" d="
+		M124 329 A147 149 0 1 1 275 368
+		C241 378 211 351 210.5 319.5 C210.5 294 231 274 260 269.5
+		C277 266 288 269 288.5 277 C296 261 280 250 252 247
+		C246 238 235 233 219 233 C183 233 117 271 124 329 Z
+		M300 140.5 A35.5 35.5 0 0 1 300 211.5 A35.5 35.5 0 0 1 300 140.5 Z" />
+</svg>

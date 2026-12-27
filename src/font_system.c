@@ -178,7 +178,7 @@ lttfdata(lua_State *L) {
 	return 1;
 }
 
-#elif defined(__EMSCRIPTEN__)
+#elif defined(__EMSCRIPTEN__) || defined(__ANDROID__)
 
 static int
 lttfdata(lua_State *L) {

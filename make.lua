@@ -36,11 +36,17 @@ end)()
 lm.platform = plat
 lm.basedir = lm:path "."
 lm.fs_basedir = fs.path(tostring(lm.basedir))
-lm.bindir = ("bin/%s/%s"):format(plat, lm.mode)
+if lm.os ~= "android" then
+	lm.bindir = ("bin/%s/%s"):format(plat, lm.mode)
+end
 lm.osbindir = ("bin/%s/%s"):format(osplat, lm.mode)
 
 lm:conf {
 	cxx = "c++20",
+	android = {
+		sys = "android29",
+		flags = { "-fPIC" },
+	},
 	clang = {
 		c = "c11",
 	},
@@ -80,7 +86,6 @@ lm:conf {
 		},
 		links = {
 			"m",
-			(lm.os ~= "windows" and lm.platform ~= "emcc") and "fontconfig",
 		},
 	},
 	emcc = {
@@ -131,8 +136,34 @@ for path in fs.pairs(lm.fs_basedir / "clibs") do
 	end
 end
 
+lm.compile_shader = require "clibs.soluna.compile_shader"
 lm:import "clibs/soluna/make.lua"
 lm:import "clibs/sample/make.lua"
+
+if lm.os == "android" then
+	lm:dll "libsoluna_android" {
+		deps = deps,
+		links = { "android", "log", "EGL", "GLESv3", "dl", "m", "c++_shared" },
+		ldflags = { "-Wl,--no-undefined,-soname,libsoluna_android.so" },
+	}
+	lm:default "libsoluna_android"
+	return
+end
+
+if lm.platform == "linux" then
+	local dir = lm.builddir .. "/android/" .. lm.mode
+	-- Quote the destination for Ninja and the host shell.
+	local target = (lm.apkdir or dir):gsub("%$", "$$"):gsub("'", "'\\''")
+	lm:runlua "apk" {
+		script = "script/build_android.lua",
+		deps = { "lua" },
+		inputs = lm.android_project or "test/android/sample",
+		args = {
+			"$luamake", lm.mode, lm.bindir, dir, "'" .. target .. "'", "$in", lm.android_unsigned or "0",
+		},
+		pool = "console",
+	}
+end
 
 lm:exe "soluna" {
 	deps = deps,

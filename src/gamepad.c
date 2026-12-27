@@ -182,7 +182,7 @@ gamepad_getstate(int index, struct gamepad_state *state) {
     return 0;
 }
 
-#elif defined(__linux__)
+#elif defined(__linux__) && !defined(__ANDROID__)
 
 #include <fcntl.h>
 #include <unistd.h>
@@ -246,7 +246,7 @@ gamepad_getstate(int index, struct gamepad_state *state) {
     return 0;
 }
 
-#elif defined(__EMSCRIPTEN__)
+#elif defined(__EMSCRIPTEN__) || defined(__ANDROID__)
 
 static int
 gamepad_getstate(int index, struct gamepad_state *state) {

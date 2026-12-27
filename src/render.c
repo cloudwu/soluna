@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include "sokol/sokol_gfx.h"
+#include "sokol/sokol_app.h"
 #if defined(__EMSCRIPTEN__)
 #include <webgpu/webgpu.h>
 #endif
@@ -354,6 +355,15 @@ limage(lua_State *L) {
 		img.usage.copy_dst = 0;
 	}
 	lua_pop(L, 1);
+	if (img.usage.color_attachment || img.usage.depth_stencil_attachment) {
+		float dpi_scale = sapp_dpi_scale();
+		if (dpi_scale > 0.0f && dpi_scale != 1.0f) {
+			img.width = (int)((float)img.width * dpi_scale + 0.5f);
+			img.height = (int)((float)img.height * dpi_scale + 0.5f);
+			if (img.width < 1) img.width = 1;
+			if (img.height < 1) img.height = 1;
+		}
+	}
 	// todo: call sg_destroy_image at the end
 	// todo: type, render_target, num_slices, num_mipmaps, pixel_format, etc
 	struct image * p = (struct image *)lua_newuserdatauv(L, sizeof(*p), 0);

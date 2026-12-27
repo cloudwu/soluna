@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.soluna.demo">
+	<uses-feature android:glEsVersion="0x00030001" android:required="true" />
+	<application android:label="Soluna" android:icon="@mipmap/ic_launcher"
+		android:extractNativeLibs="true" android:theme="@style/SolunaGame">
+		<activity android:name="org.soluna.SolunaActivity" android:exported="true"
+			android:screenOrientation="portrait"
+			android:configChanges="orientation|screenSize|keyboardHidden|keyboard|density|screenLayout|uiMode">
+			<meta-data android:name="android.app.lib_name" android:value="soluna_android" />
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity>
+	</application>
+</manifest>

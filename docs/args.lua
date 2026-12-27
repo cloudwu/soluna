@@ -63,9 +63,7 @@ function batch:mark()
 end
 
 ---按规则变换 `[start, finish)` 区间内已提交的图元并追加到当前通道，返回写入的图元数量。
----仅变换已有坐标（不叠加当前变换层），沿用当前通道深度。配置 `map` 或 `material` 时仅处理精灵图元；裁剪应放在调用外。
 ---Appends a transformed copy of primitives in `[start, finish)` to the current pass and returns the emitted count.
----Transforms recorded coordinates without re-applying the current layer and uses the current depth. When `map` or `material` is set, only sprite primitives are processed; keep clipping outside the range.
 ---@param start integer 起始标记 / Start marker
 ---@param finish integer 结束标记 / End marker
 ---@param rule soluna.Transform 变换规则 / Transform rule

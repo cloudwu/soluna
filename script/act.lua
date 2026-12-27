@@ -148,6 +148,7 @@ local function parse_options(argv)
     local options = {
         port = tonumber(getenv("PORT", "8080")) or 8080,
         host_os = platform.os,
+        target = "auto",
     }
     for i = 2, #argv do
         local value = argv[i]
@@ -160,6 +161,9 @@ local function parse_options(argv)
             end
         elseif kv_key == "host_os" then
             options.host_os = kv_value:lower()
+        elseif kv_key == "target" then
+            assert(kv_value == "auto" or kv_value == "android", "Unknown build target: " .. kv_value)
+            options.target = kv_value
         elseif port_num then
             options.port = port_num
         end
@@ -195,8 +199,13 @@ if workflow == "nightly" then
         windows = "windows-latest",
         macos = "macos-latest",
     })[options.host_os] or "ubuntu-latest"
+    if options.target == "android" then
+        matrix_os = "ubuntu-latest"
+    end
     act_args[#act_args + 1] = "--matrix"
     act_args[#act_args + 1] = "os:" .. matrix_os
+    act_args[#act_args + 1] = "--matrix"
+    act_args[#act_args + 1] = "target:" .. options.target
     if matrix_os == "windows-latest" or matrix_os == "macos-latest" then
         act_args[#act_args + 1] = "-P"
         act_args[#act_args + 1] = matrix_os .. "=-self-hosted"
