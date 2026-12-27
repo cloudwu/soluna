@@ -496,7 +496,6 @@ icon_copy_image(lua_State *L, int index, sapp_image_desc *dst, struct icon_pixel
 
 static float
 get_field_float(lua_State *L, int index, const char *field) {
-	lua_getfield(L, index, field);
 	if (lua_getfield(L, index, field) != LUA_TNUMBER) {
       return luaL_error(L, "Invalid .%s type (%s is not a number)",
         field, lua_typename(L, lua_type(L, -1)));
