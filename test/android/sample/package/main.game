@@ -1,3 +1,5 @@
 entry : main.lua
+width : 450
+height : 680
 high_dpi : true
 background : 0x142335

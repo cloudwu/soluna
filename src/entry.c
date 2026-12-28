@@ -365,13 +365,30 @@ static int
 lset_mouse_cursor(lua_State *L) {
 	if (CTX == NULL)
 		return 0;
-	sapp_set_mouse_cursor(check_mouse_cursor(L, 1));
+	sapp_mouse_cursor cursor = check_mouse_cursor(L, 1);
+#if defined(__ANDROID__)
+	soluna_android_set_mouse_cursor(cursor);
+#else
+	sapp_set_mouse_cursor(cursor);
+#endif
 	return 0;
 }
 
 static int
 lset_clipboard_text(lua_State *L) {
-	const char *text = luaL_checkstring(L, 1);
+	size_t size;
+	const char *text = luaL_checklstring(L, 1, &size);
+#if defined(__ANDROID__)
+	sapp_desc desc = sapp_query_desc();
+	if (desc.enable_clipboard) {
+		if (size >= (size_t)desc.clipboard_size || memchr(text, '\0', size)) {
+			return luaL_error(L, "Clipboard text must fit in %d bytes including its terminator and contain no NUL", desc.clipboard_size);
+		}
+		if (!soluna_android_set_clipboard(text, size)) {
+			return luaL_error(L, "Could not set the Android clipboard");
+		}
+	}
+#else
 #if defined(__EMSCRIPTEN_PTHREADS__)
 	if (!emscripten_is_main_browser_thread()) {
 		emscripten_async_run_in_main_runtime_thread(EM_FUNC_SIG_VI, sapp_set_clipboard_string, text);
@@ -379,6 +396,7 @@ lset_clipboard_text(lua_State *L) {
 	}
 #endif
 	sapp_set_clipboard_string(text);
+#endif
 	return 0;
 }
 
@@ -557,7 +575,6 @@ lset_icon(lua_State *L) {
 
 static int
 lset_ime_rect(lua_State *L) {
-#if defined(__APPLE__) || defined(__WINDOWS__) || defined(__linux__) || defined(__EMSCRIPTEN__)
 	if (lua_isnoneornil(L, 1)) {
 		g_soluna_ime_rect.text_color = 0;
 		g_soluna_ime_rect.valid = false;
@@ -569,6 +586,8 @@ lset_ime_rect(lua_State *L) {
 		soluna_linux_on_rect_cleared();
 #elif defined(__EMSCRIPTEN__)
 		soluna_wasm_hide();
+#elif defined(__ANDROID__)
+		soluna_android_apply_ime_rect();
 #endif
 		return 0;
 	}
@@ -597,7 +616,8 @@ lset_ime_rect(lua_State *L) {
 	soluna_linux_update_spot();
 #elif defined(__EMSCRIPTEN__)
 	soluna_wasm_apply_rect();
-#endif
+#elif defined(__ANDROID__)
+	soluna_android_apply_ime_rect();
 #endif
 	return 0;
 }
@@ -607,21 +627,9 @@ lset_ime_font(lua_State *L) {
 	const char *name = NULL; (void)name;
 	float size = 0.0f;
 	int top = lua_gettop(L);
-	if (top == 0) {
-#if defined(__WINDOWS__)
-		soluna_win32_reset_ime_font();
-#endif
-#if defined(__APPLE__)
-		soluna_macos_set_ime_font(NULL, 0.0f);
-#endif
-#if defined(__EMSCRIPTEN__)
-		soluna_wasm_set_font(NULL, 0.0f);
-#endif
-		return 0;
-	}
 	if (top == 1) {
 		size = (float)luaL_checknumber(L, 1);
-	} else {
+	} else if (top >= 2) {
 		if (!lua_isnoneornil(L, 1)) {
 			if (lua_type(L, 1) != LUA_TSTRING) {
 				return luaL_error(L, "set_ime_font expects string font name");
@@ -634,13 +642,16 @@ lset_ime_font(lua_State *L) {
 		size = 0.0f;
 	}
 #if defined(__WINDOWS__)
-	soluna_win32_set_ime_font(name, size);
-#endif
-#if defined(__APPLE__)
+	if (top == 0)
+		soluna_win32_reset_ime_font();
+	else
+		soluna_win32_set_ime_font(name, size);
+#elif defined(__APPLE__)
 	soluna_macos_set_ime_font(name, size);
-#endif
-#if defined(__EMSCRIPTEN__)
+#elif defined(__EMSCRIPTEN__)
 	soluna_wasm_set_font(name, size);
+#elif defined(__ANDROID__)
+	soluna_android_set_ime_font(name, size);
 #endif
 	return 0;
 }
@@ -1029,6 +1040,13 @@ app_event(const sapp_event* ev) {
 	}
 }
 
+#if defined(__ANDROID__)
+static bool
+android_input(const void *event) {
+	return CTX && CTX->mqueue && soluna_android_input(event, app_event);
+}
+#endif
+
 static int
 init_settings(lua_State *L, sapp_desc *desc) {
 	if (lua_gettop(L) != 2) {
@@ -1066,6 +1084,9 @@ sokol_main(int argc, char* argv[]) {
 	d.frame_cb = app_frame;
 	d.cleanup_cb = app_cleanup;
 	d.event_cb = app_event;
+#if defined(__ANDROID__)
+	d.android.native_event_cb = android_input;
+#endif
 	d.logger.func = log_func;
 	d.win32.console_utf8 = 1;
 	d.win32.console_attach = 1;

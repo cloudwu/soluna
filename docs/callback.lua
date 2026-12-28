@@ -18,6 +18,13 @@ end
 function callback.key(keycode, state)
 end
 
+---Android 软键盘可见性或遮挡高度变化时调用。组合文字由框架处理。
+---Called when the Android keyboard visibility or bottom inset changes. The framework handles composition.
+---@param visible boolean 软键盘是否可见 / Whether the on-screen keyboard is visible
+---@param height integer 窗口底部被遮挡的逻辑像素数，浮动键盘可为零 / Bottom inset in logical pixels, possibly zero for a floating keyboard
+function callback.ime(visible, height)
+end
+
 ---字符输入事件
 ---Text input event.
 ---@param codepoint integer Unicode codepoint / Unicode codepoint

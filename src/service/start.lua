@@ -8,7 +8,7 @@ local render = require "soluna.render"
 local table = table
 local debug = debug
 
-global error, tostring, assert, load, type, ipairs, pairs, xpcall, print, pcall
+global require, error, tostring, assert, load, type, ipairs, pairs, xpcall, print, pcall
 
 local message_unpack = soluna_app.unpackmessage
 
@@ -133,6 +133,11 @@ local function init(arg)
 			end
 		end
 		
+		if soluna.platform == "android" then
+			local android = require "soluna.android"
+			frame_cb, app.android_input = android.frame(callback)
+		end
+
 		local batch_id = ltask.call(render_service, "register_batch", ltask.self())
 
 		local function frame(count)
