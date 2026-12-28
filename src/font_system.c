@@ -1,17 +1,20 @@
 #include <lua.h>
 #include <lauxlib.h>
 #include <stdint.h>
+#include <stdlib.h>
+
+#if !defined(__EMSCRIPTEN__)
+static void *
+free_data(void *ud, void *ptr, size_t osize, size_t nsize) {
+	free(ptr);
+	return NULL;
+}
+#endif
 
 #if defined(_MSC_VER) || defined(__MINGW32__) || defined(__MINGW64__)
 
 #include <windows.h>
 #define MAX_NAME 1024
-
-static void *
-free_data(void *ud, void *ptr, size_t oszie, size_t nsize) {
-	free(ptr);
-	return NULL;
-}
 
 static int
 lttfdata(lua_State *L) {
@@ -68,12 +71,6 @@ lttfdata(lua_State *L) {
 #include <CoreText/CoreText.h>
 
 #define kCTFontTableTtcf 'ttcf'
-
-static void *
-free_data(void *ud, void *ptr, size_t oszie, size_t nsize) {
-	free(ptr);
-	return NULL;
-}
 
 static CFDataRef read_font_file_data(CFURLRef url) {
 	CFReadStreamRef stream = CFReadStreamCreateWithFile(kCFAllocatorDefault, url);
@@ -178,25 +175,74 @@ lttfdata(lua_State *L) {
 	return 1;
 }
 
-#elif defined(__EMSCRIPTEN__) || defined(__ANDROID__)
+#elif defined(__ANDROID__)
+
+#include <android/system_fonts.h>
+#include <fcntl.h>
+#include <string.h>
+#include <sys/mman.h>
+#include <unistd.h>
+#include <stb_truetype/stb_truetype.h>
+
+static void *
+match_font(const char *path, const char *name, size_t *size) {
+	int fd = open(path, O_RDONLY | O_CLOEXEC);
+	if (fd < 0)
+		return NULL;
+	off_t len = lseek(fd, 0, SEEK_END);
+	if (len <= 0) {
+		close(fd);
+		return NULL;
+	}
+	void *data = mmap(NULL, len, PROT_READ, MAP_PRIVATE, fd, 0);
+	close(fd);
+	if (data == MAP_FAILED)
+		return NULL;
+	// A matching collection can use outlines that stb_truetype can't read.
+	int offset = stbtt_FindMatchingFont(data, name, STBTT_MACSTYLE_NONE);
+	stbtt_fontinfo info;
+	if (offset < 0 || !stbtt_InitFont(&info, data, offset)) {
+		munmap(data, len);
+		return NULL;
+	}
+	*size = len;
+	return data;
+}
 
 static int
 lttfdata(lua_State *L) {
-	// todo :
-	return 0;
+	const char *name = luaL_checkstring(L, 1);
+	ASystemFontIterator *iter = ASystemFontIterator_open();
+	if (!iter)
+		return luaL_error(L, "Cannot enumerate system fonts");
+	AFont *font;
+	void *data = NULL;
+	size_t size = 0;
+	while ((font = ASystemFontIterator_next(iter)) != NULL) {
+		if (AFont_getWeight(font) == AFONT_WEIGHT_NORMAL && !AFont_isItalic(font))
+			data = match_font(AFont_getFontFilePath(font), name, &size);
+		AFont_close(font);
+		if (data)
+			break;
+	}
+	ASystemFontIterator_close(iter);
+	if (!data)
+		return luaL_error(L, "Font not found: %s", name);
+	char *buf = malloc(size + 1);
+	if (buf)
+		memcpy(buf, data, size);
+	munmap(data, size);
+	if (!buf)
+		return luaL_error(L, "Out of memory : sysfont");
+	buf[size] = '\0';
+	lua_pushexternalstring(L, buf, size, free_data, NULL);
+	return 1;
 }
 
-#elif defined(__linux__)
+#elif defined(__linux__) && !defined(__EMSCRIPTEN__)
 
 #include <fontconfig/fontconfig.h>
 #include <stdio.h>
-#include <stdlib.h>
-
-static void *
-free_data(void *ud, void *ptr, size_t oszie, size_t nsize) {
-	free(ptr);
-	return NULL;
-}
 
 static int
 lttfdata(lua_State *L) {
