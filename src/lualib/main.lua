@@ -125,7 +125,7 @@ local function start(config)
 			v = recvmsg(appmsg_queue, appmsg)
 		end
 	end
-	return {
+	local host = {
 		send_log = logger,
 		send_log_ud = logger_ud,
 		mqueue = appmsg_queue,
@@ -149,6 +149,11 @@ local function start(config)
 			send_message(unpackevent(ev))
 		end,
 	}
+	if soluna_app.platform == "android" then
+		local android = require "soluna.android"
+		android.init(host, send_message)
+	end
+	return host
 end
 
 local args = ... or {}

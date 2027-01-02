@@ -26,6 +26,9 @@ int luaopen_material_shape(lua_State *L);
 int luaopen_material_blit(lua_State *L);
 int luaopen_material_external(lua_State *L);
 int luaopen_soluna_app(lua_State *L);
+#if defined(__ANDROID__)
+int luaopen_soluna_android(lua_State *L);
+#endif
 int luaopen_font_system(lua_State *L);
 int luaopen_gamepad_device(lua_State *L);
 int luaopen_gamepad(lua_State *L);
@@ -45,6 +48,9 @@ void soluna_embed(lua_State* L) {
 		{ "ltask.bootstrap", luaopen_ltask_bootstrap},
 		{ "ltask.mqueue", luaopen_ltask_mqueue},
 		{ "soluna.app", luaopen_soluna_app },
+#if defined(__ANDROID__)
+		{ "soluna.android", luaopen_soluna_android },
+#endif
 		{ "soluna.embedsource", luaopen_embedsource},
 		{ "soluna.log", luaopen_applog },
 		{ "soluna.image", luaopen_image },
